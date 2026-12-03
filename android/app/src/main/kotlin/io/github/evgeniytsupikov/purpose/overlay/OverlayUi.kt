@@ -15,6 +15,7 @@ import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -181,7 +182,13 @@ internal class OverlayRoot(
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         val child = getChildAt(0) ?: return insets
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            DebugLog.add("overlay", "$name: клавиатура видна = ${insets.isVisible(WindowInsets.Type.ime())}")
+            DebugLog.add(
+                "overlay",
+                "$name: клавиатура=${insets.isVisible(WindowInsets.Type.ime())}, " +
+                    "строка состояния=${insets.isVisible(WindowInsets.Type.statusBars())}, " +
+                    "навигация=${insets.isVisible(WindowInsets.Type.navigationBars())}, " +
+                    "окно ${width}x$height",
+            )
             // Рамка окна уже без системных панелей; здесь — только отступ от клавиатуры
             // (и от панелей, если система всё же отдала их окну).
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
@@ -194,6 +201,14 @@ internal class OverlayRoot(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            // Окно в фокусе управляет системными панелями: явно просим их показать,
+            // иначе на Samsung панель навигации может пропасть.
+            windowInsetsController?.let {
+                it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
+                it.show(WindowInsets.Type.systemBars())
+            }
+        }
         requestApplyInsets()
     }
 }
