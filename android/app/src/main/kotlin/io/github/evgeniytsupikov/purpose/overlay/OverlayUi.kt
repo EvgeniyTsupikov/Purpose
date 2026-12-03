@@ -43,17 +43,28 @@ internal object OverlayUi {
             context.resources.displayMetrics,
         ).toInt()
 
-    /** Полноэкранное окно поверх всего. Фокусируемое — чтобы работали клавиатура и «Назад». */
+    /**
+     * Окно на всю область приложения, но **не поверх системных панелей**: строка
+     * состояния (шторка) и кнопки навигации остаются доступными.
+     * Фокусируемое — чтобы работали клавиатура и «Назад».
+     */
     @Suppress("DEPRECATION") // ADJUST_RESIZE: нужен для окон поверх приложений и на Android 11+
     fun fullScreenParams(): WindowManager.LayoutParams =
         WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            // Без FLAG_LAYOUT_IN_SCREEN: окно не залезает под системные панели.
+            // NOT_TOUCH_MODAL: касания вне окна (шторка, кнопки навигации) уходят системе;
+            // внутри окна приложение под ним всё так же недоступно.
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // Рамка окна отступает от строки состояния, панели навигации и выреза камеры.
+                fitInsetsTypes = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+            }
             // Клавиатуру не показываем автоматически: она открывается по нажатию на поле.
             // STATE_VISIBLE на S23 Ultra приводил к тому, что клавиатура появлялась и сразу пряталась.
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
@@ -171,6 +182,8 @@ internal class OverlayRoot(
         val child = getChildAt(0) ?: return insets
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             DebugLog.add("overlay", "$name: клавиатура видна = ${insets.isVisible(WindowInsets.Type.ime())}")
+            // Рамка окна уже без системных панелей; здесь — только отступ от клавиатуры
+            // (и от панелей, если система всё же отдала их окну).
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
             child.setPadding(0, bars.top, 0, bars.bottom)
         } else {

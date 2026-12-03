@@ -2,6 +2,19 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-03 23:47 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Оверлеи больше не закрывают системные панели: без `FLAG_LAYOUT_IN_SCREEN`, `fitInsetsTypes = systemBars | displayCutout` (Android 11+), `FLAG_NOT_TOUCH_MODAL` — касания вне окна уходят шторке и кнопкам навигации. «Назад» по-прежнему ведёт на рабочий стол, «Домой» / «Недавние» уводят из Instagram и скрывают окно.
+- **Затронутые файлы:**
+  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`
+  - `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* на S23 Ultra окно «Зачем?» перекрывало строку состояния и кнопки навигации — шторку и «Домой» нельзя было нажать.
+  - *Что сработало:* `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+
+---
+
 ## 2026-12-03 23:30 CET
 
 - **AI-агент и версия:** Claude Code
