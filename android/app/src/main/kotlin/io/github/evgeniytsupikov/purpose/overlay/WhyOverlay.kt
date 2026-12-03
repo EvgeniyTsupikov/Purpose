@@ -16,7 +16,7 @@ import android.widget.ScrollView
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 
 /**
- * Окно «Зачем?» (ТЗ 4.1): задача + время перед входом в целевое приложение.
+ * Экран «Вход» (заголовок «Зачем?», ТЗ 4.1): задача + время перед входом в целевое приложение.
  * Нативное окно TYPE_ACCESSIBILITY_OVERLAY — работает без Flutter.
  */
 class WhyOverlay(private val context: Context) {
@@ -25,6 +25,8 @@ class WhyOverlay(private val context: Context) {
     sealed interface Result {
         data class Start(val intent: String, val minutes: Int) : Result
         data object Skip : Result
+        /** «Тест (5 секунд)»: войти без задачи, экран «Проверка» — через 5 секунд. */
+        data object Test : Result
         /** «Назад» — в приложение без задачи не входим, уходим на рабочий стол. */
         data object Back : Result
     }
@@ -159,15 +161,11 @@ class WhyOverlay(private val context: Context) {
             addView(hint, spaced(ctx, top = 8))
 
             if (skipEnabled) {
-                val skip = OverlayUi.text(ctx, "Пропустить", 15f, OverlayUi.TEXT_MUTED).apply {
-                    gravity = Gravity.CENTER
-                    minHeight = OverlayUi.dp(ctx, 48)
-                    isClickable = true
-                    background = OverlayUi.withRipple(null, OverlayUi.dp(ctx, 24).toFloat())
-                    OverlayUi.onTap(this, "Пропустить") { onResult(Result.Skip) }
-                }
+                val skip = OverlayUi.textButton(ctx, "Пропустить") { onResult(Result.Skip) }
                 addView(skip, spaced(ctx, top = 8))
             }
+            val test = OverlayUi.textButton(ctx, "Тест (5 секунд)") { onResult(Result.Test) }
+            addView(test, spaced(ctx, top = 0))
         }
         refreshStart()
 
@@ -175,7 +173,7 @@ class WhyOverlay(private val context: Context) {
             isFillViewport = true
             addView(content)
         }
-        val overlayRoot = OverlayRoot(ctx, "Зачем?") { onResult(Result.Back) }.apply {
+        val overlayRoot = OverlayRoot(ctx, "Вход") { onResult(Result.Back) }.apply {
             addView(scroll)
         }
 

@@ -29,6 +29,10 @@ class PurposeStore private constructor(context: Context) :
         const val WHY_BACK = "why_back"
         const val SESSION_STARTED = "session_started"
         const val SESSION_SKIPPED = "session_skipped"
+        const val SESSION_TEST = "session_test"
+        const val CHECK_SHOWN = "check_shown"
+        const val EXTENDED = "extended"
+        const val CHECK_IGNORED = "check_ignored"
         const val APP_LEFT = "app_left"
         const val APP_RETURNED = "app_returned"
         const val SESSION_ENDED = "session_ended"
@@ -125,6 +129,24 @@ class PurposeStore private constructor(context: Context) :
                 put("ended_at", endedAt)
                 put("active_seconds", activeSeconds)
             },
+            "id = ?",
+            arrayOf(id),
+        )
+    }
+
+    /** Продление («Нужно ещё»): дописывает минуты в `extensions`. */
+    fun addExtension(id: String, minutes: Int) {
+        val db = writableDatabase
+        val current = db.query("sessions", arrayOf("extensions"), "id = ?", arrayOf(id), null, null, null)
+            .use { c -> if (c.moveToFirst()) JSONArray(c.getString(0)) else return }
+        current.put(minutes)
+        db.update("sessions", ContentValues().apply { put("extensions", current.toString()) }, "id = ?", arrayOf(id))
+    }
+
+    fun setIgnoredCount(id: String, count: Int) {
+        writableDatabase.update(
+            "sessions",
+            ContentValues().apply { put("ignored_count", count) },
             "id = ?",
             arrayOf(id),
         )

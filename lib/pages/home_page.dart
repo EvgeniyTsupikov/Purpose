@@ -92,7 +92,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       (status == null
                           ? 'Проверяю…'
                           : active
-                          ? 'Открой Instagram — появится окно «Зачем?».'
+                          ? 'Открой Instagram — появится экран «Вход».'
                           : 'Включи службу Purpose в настройках спец. возможностей.'),
                 ),
               ),

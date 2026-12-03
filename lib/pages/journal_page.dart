@@ -57,7 +57,7 @@ class _SessionsTabState extends State<_SessionsTab> {
     return _Loader<Session>(
       future: _future,
       onRefresh: _reload,
-      empty: 'Сессий пока нет. Открой Instagram и ответь на «Зачем?».',
+      empty: 'Сессий пока нет. Открой Instagram и ответь на экране «Вход».',
       itemBuilder: (context, s) => _SessionTile(session: s),
     );
   }
@@ -160,7 +160,8 @@ class _SessionTile extends StatelessWidget {
       ),
       subtitle: Text(
         '${s.appName} · $period\n'
-        'план $planned мин · факт ${formatDuration(s.activeSeconds)}'
+        '${planned == 0 ? 'тест 5 с' : 'план $planned мин'} · '
+        'факт ${formatDuration(s.activeSeconds)}'
         '${s.skipped ? ' · пропущено' : ''}',
       ),
       isThreeLine: true,
@@ -211,10 +212,14 @@ class _EventTile extends StatelessWidget {
 (IconData, String) eventLabel(JournalEvent e) => switch (e.type) {
   'service_on' => (Icons.power_settings_new, 'Служба включена'),
   'service_off' => (Icons.power_off, 'Служба остановлена'),
-  'why_shown' => (Icons.help_outline, 'Окно «Зачем?»'),
+  'why_shown' => (Icons.help_outline, 'Экран «Вход»'),
   'why_back' => (Icons.home_outlined, '«Назад» — на рабочий стол'),
   'session_started' => (Icons.play_arrow, 'Начал сессию'),
-  'session_skipped' => (Icons.skip_next, 'Пропустил «Зачем?»'),
+  'session_skipped' => (Icons.skip_next, 'Пропустил «Вход»'),
+  'session_test' => (Icons.science_outlined, 'Тест (5 секунд)'),
+  'check_shown' => (Icons.alarm, 'Экран «Проверка»'),
+  'extended' => (Icons.more_time, 'Нужно ещё'),
+  'check_ignored' => (Icons.notifications_paused, 'Проигнорировал «Проверку»'),
   'app_left' => (Icons.pause, 'Вышел из приложения'),
   'app_returned' => (Icons.replay, 'Вернулся'),
   'session_ended' => (Icons.stop, 'Сессия закрыта'),

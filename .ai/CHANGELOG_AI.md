@@ -2,6 +2,20 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-04 00:38 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Введён словарь экранов: «Вход» («Зачем?») и «Проверка» («Still on task?») — в `CLAUDE.md` и `.ai/CONTEXT.md`. Основа этапа 2: `SessionEngine` планирует «Проверку» по активному времени (`Handler` + `elapsedRealtime`), пауза снимает таймер, возврат после срока показывает «Проверку» сразу. Новый `overlay/CheckOverlay.kt`: «Сделал, выхожу» (`done`, HOME), «Залип» (`distracted`, HOME), «Нужно ещё» → +1 / +5 мин (пишется в `extensions`), «Назад» — игнорирование: повтор через M, после K подряд — `kicked`, HOME. Кнопка «Тест (5 секунд)» на «Входе»: сессия с `planned_minutes = 0`, «Проверка» и повтор после игнорирования — через 5 с. Новые события ленты: `session_test`, `check_shown`, `extended`, `check_ignored`; методы `PurposeStore.addExtension`, `setIgnoredCount`.
+- **Затронутые файлы:**
+  - `android/.../engine/SessionEngine.kt`, `android/.../overlay/CheckOverlay.kt` (новый), `android/.../overlay/WhyOverlay.kt`, `android/.../overlay/OverlayUi.kt`, `android/.../data/PurposeStore.kt`, `android/.../service/PurposeAccessibilityService.kt`
+  - `lib/pages/journal_page.dart`, `lib/pages/home_page.dart`, `lib/native/purpose_channel.dart`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* владелец попросил кнопку «Тест (5 секунд)», которой нужен следующий экран — «Проверка» из этапа 2; сделана основа этапа 2.
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 7/7, `tool/kotlin_check.sh` — OK. На телефоне не проверено. Не сделано из этапа 2: экран погас = уход, восстановление сессии после перезапуска службы, YouTube.
+
+---
+
 ## 2026-12-04 00:29 CET
 
 - **AI-агент и версия:** Claude Code

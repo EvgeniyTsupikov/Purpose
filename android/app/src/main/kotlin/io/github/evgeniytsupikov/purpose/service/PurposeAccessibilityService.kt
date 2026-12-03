@@ -11,6 +11,7 @@ import io.github.evgeniytsupikov.purpose.data.PurposeStore
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.engine.ForegroundFilter
 import io.github.evgeniytsupikov.purpose.engine.SessionEngine
+import io.github.evgeniytsupikov.purpose.overlay.CheckOverlay
 import io.github.evgeniytsupikov.purpose.overlay.WhyOverlay
 
 /**
@@ -34,6 +35,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
             host = this,
             filter = ForegroundFilter(this),
             whyOverlay = WhyOverlay(this),
+            checkOverlay = CheckOverlay(this),
             store = store,
             settings = { PurposeSettings.DEFAULT }, // этап 3: настройки из SharedPreferences
         )

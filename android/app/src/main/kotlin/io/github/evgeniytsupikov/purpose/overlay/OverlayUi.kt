@@ -122,6 +122,16 @@ internal object OverlayUi {
         )
     }
 
+    /** Второстепенная текстовая кнопка («Пропустить», «Нужно ещё»). */
+    fun textButton(context: Context, label: String, sizeSp: Float = 15f, action: () -> Unit) =
+        text(context, label, sizeSp, TEXT_MUTED).apply {
+            gravity = Gravity.CENTER
+            minHeight = dp(context, 48)
+            isClickable = true
+            background = withRipple(null, dp(context, 24).toFloat())
+            onTap(this, label, action)
+        }
+
     /** Волна при нажатии поверх [content]; без content — только волна (для текстовых кнопок). */
     fun withRipple(content: Drawable?, radius: Float): RippleDrawable {
         val mask = GradientDrawable().apply {
