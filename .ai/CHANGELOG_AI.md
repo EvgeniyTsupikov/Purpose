@@ -1,0 +1,110 @@
+# Журнал изменений AI-ассистентов
+
+Записи добавляются в хронологическом порядке, новая запись — сверху.
+
+## 2026-12-03 23:47 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Оверлеи больше не закрывают системные панели: без `FLAG_LAYOUT_IN_SCREEN`, `fitInsetsTypes = systemBars | displayCutout` (Android 11+), `FLAG_NOT_TOUCH_MODAL` — касания вне окна уходят шторке и кнопкам навигации. «Назад» по-прежнему ведёт на рабочий стол, «Домой» / «Недавние» уводят из Instagram и скрывают окно.
+- **Затронутые файлы:**
+  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`
+  - `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* на S23 Ultra окно «Зачем?» перекрывало строку состояния и кнопки навигации — шторку и «Домой» нельзя было нажать.
+  - *Что сработало:* `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+
+---
+
+## 2026-12-03 23:30 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Кнопка «Открыть Instagram» на главном экране (видна, когда служба включена): сбрасывает сессию Instagram и запускает его — окно «Зачем?» появляется гарантированно. Новый метод канала `openApp`. Исправлено: переход в экран самого Purpose (Activity) больше не считается «сквозным» окном — это уход из целевого приложения (пауза); сквозными остаются только оверлеи Purpose (`ForegroundFilter.isTransient` теперь учитывает `className`).
+- **Затронутые файлы:**
+  - `android/.../MainActivity.kt`, `android/.../engine/ForegroundFilter.kt`, `android/.../engine/SessionEngine.kt`, `android/.../service/PurposeAccessibilityService.kt`
+  - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* весь пакет Purpose считался сквозным, поэтому сценарий «Instagram → Purpose → Instagram» не ставил сессию на паузу и не показывал окно.
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 4/4, `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+
+---
+
+## 2026-12-03 22:52 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Кнопки окна «Зачем?» получили отклик на нажатие: волна (`RippleDrawable`), короткая вибрация, запись в журнал отладки (`OverlayUi.onTap`). Неактивная «Начать» больше не молчит — по тапу показывает подсказку («Напиши задачу» / «Выбери время»). «Пропустить» тоже с волной.
+- **Затронутые файлы:**
+  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`, `.../overlay/WhyOverlay.kt`
+  - `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* владелец попросил проверить кнопки: у «пилюль» был статичный фон без состояния нажатия, тап по неактивной «Начать» игнорировался без объяснения.
+  - *Что сработало:* `tool/kotlin_check.sh` — OK. На телефоне не проверено. Секреты подписи заданы: `purpose-dev.apk` подписан тем же ключом, что CJ 1.1.0 (SHA-256 сертификата `62357de6…c0e5bb2`).
+
+---
+
+## 2026-12-03 16:06 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** CI после сборки пересоздаёт пре-релиз `dev` (тег `dev` на текущем коммите) с файлом `purpose-dev.apk` — APK скачивается напрямую по постоянной ссылке, без zip-артефакта. Только для пушей в `main` и `claude/**`; добавлены `permissions: contents: write` и `concurrency`.
+- **Затронутые файлы:**
+  - `.github/workflows/ci.yml`, `README.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* артефакты Actions скачиваются только zip-архивом и только после входа в GitHub — неудобно с телефона.
+  - *Что сработало:* проверяется первым запуском CI после этого коммита.
+
+---
+
+## 2026-12-03 15:41 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Журнал отладки открывается заметной кнопкой «Журнал отладки» на главном экране вместо иконки в шапке (по просьбе владельца).
+- **Затронутые файлы:**
+  - `lib/pages/home_page.dart`, `test/widget_test.dart`, `.ai/CONTEXT.md`, `CHANGELOG.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 3/3.
+
+---
+
+## 2026-12-03 15:35 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Окно «Зачем?»: фон непрозрачный; клавиатура больше не открывается автоматически (`SOFT_INPUT_STATE_HIDDEN` вместо `STATE_VISIBLE`), а запрашивается `showSoftInput` при фокусе поля; корневой контейнер оверлея больше не фокусируемый. Добавлен журнал отладки в памяти (`debug/DebugLog.kt`, методы канала `getDebugLog`/`clearDebugLog`, Flutter-экран «Отладка» с копированием).
+- **Затронутые файлы:**
+  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/{MainActivity.kt, debug/DebugLog.kt, engine/SessionEngine.kt, overlay/OverlayUi.kt, overlay/WhyOverlay.kt, service/PurposeAccessibilityService.kt}`
+  - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `lib/pages/debug_log_page.dart`, `test/widget_test.dart`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* на S23 Ultra клавиатура в окне «Зачем?» появлялась и сразу исчезала; лента Instagram просвечивала через окно.
+  - *Что пробовал:* гипотезы — конфликт автопоказа (`STATE_VISIBLE`) с нажатием на поле и перехват фокуса корневым контейнером (`isFocusableInTouchMode`). Исправлены обе.
+  - *Что сработало:* пока не проверено на телефоне. Если не поможет — журнал отладки покажет смену фокуса окна и видимость клавиатуры; запасной вариант — отдельная нативная Activity для ввода задачи.
+
+---
+
+## 2026-12-03 15:22 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Задокументирована блокировка установки APK Play Защитой (приложения со спец. возможностями из неизвестных источников) и обход.
+- **Затронутые файлы:**
+  - `.ai/ARCHITECTURE.md`, `README.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* при установке APK из CI на S23 Ultra — «App blocked to protect your device».
+  - *Что сработало:* временное отключение проверки Play Защитой или установка через adb.
+
+---
+
+## 2026-12-03 14:49 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Создан проект Purpose (этап 1 MVP): Flutter 3.50.1 + Kotlin, `applicationId = io.github.evgeniytsupikov.purpose`. Нативная служба спец. возможностей детектирует Instagram и показывает нативный оверлей «Зачем?» (задача, 5/15/30 мин, «Начать», «Пропустить», «Назад» → рабочий стол); настройки захардкожены. Пауза N = 5 мин, чтобы окно не появлялось при каждом возврате. Flutter-экран статуса службы. Подпись release через `android/key.properties` (как в CJ). CI собирает APK и выкладывает в артефакты. Добавлены `PURPOSE_SPEC.md` (ТЗ), `CLAUDE.md`, `.ai/` (по образцу CJ + `ARCHITECTURE.md`, `ROADMAP.md`), `tool/kotlin_check.sh`.
+- **Затронутые файлы:**
+  - `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.gitignore`, `.metadata`
+  - `lib/main.dart`, `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`
+  - `android/` (шаблон Flutter), `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`
+  - `android/app/src/main/res/xml/accessibility_service_config.xml`, `android/app/src/main/res/values/strings.xml`
+  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/**`
+  - `.github/workflows/ci.yml`, `tool/kotlin_check.sh`
+  - `PURPOSE_SPEC.md`, `CLAUDE.md`, `README.md`, `CHANGELOG.md`, `.ai/*`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* в облачной среде нет Android SDK (dl.google.com и jar-файлы maven.google.com закрыты прокси) — `flutter build apk` локально невозможен. У CJ экспорта ещё нет, сравнивать формат не с чем.
+  - *Что пробовал:* Flutter 3.50.1 из git (как в CJ) — `flutter create`, `analyze`, `test` работают. Kotlin компилировал kotlinc 2.2.20 против Robolectric `android-all` (Maven Central) и `flutter_embedding` (storage.googleapis.com); `LifecycleOwner` из androidx недоступен — заменён заглушкой.
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 2/2, `tool/kotlin_check.sh` — Kotlin компилируется с `-Werror`. Сборку APK проверяет CI. Шаблон Flutter 3.50 подключает `material_ui` вместо устаревшего `package:flutter/material.dart` — используется он. Хранилище данных: владелец — Kotlin (SQLite + SharedPreferences), Flutter — только через `MethodChannel` (см. `.ai/ARCHITECTURE.md`).
