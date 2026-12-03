@@ -18,9 +18,7 @@ class PurposeApp extends StatelessWidget {
     return MaterialApp(
       title: 'Purpose',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: seed),
-      ),
+      theme: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: seed)),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: seed,

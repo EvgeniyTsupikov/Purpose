@@ -14,15 +14,15 @@ class ServiceStatus {
   final bool serviceRunning;
 
   factory ServiceStatus.fromMap(Map<Object?, Object?> map) => ServiceStatus(
-        accessibilityEnabled: map['accessibilityEnabled'] == true,
-        serviceRunning: map['serviceRunning'] == true,
-      );
+    accessibilityEnabled: map['accessibilityEnabled'] == true,
+    serviceRunning: map['serviceRunning'] == true,
+  );
 }
 
 /// Единственная точка связи Flutter → Kotlin. Методы описаны в CLAUDE.md.
 class PurposeChannel {
   PurposeChannel({MethodChannel? channel})
-      : _channel = channel ?? const MethodChannel(channelName);
+    : _channel = channel ?? const MethodChannel(channelName);
 
   static const channelName = 'io.github.evgeniytsupikov.purpose/native';
 
@@ -37,4 +37,10 @@ class PurposeChannel {
       _channel.invokeMethod<void>('openAccessibilitySettings');
 
   Future<void> openAppInfo() => _channel.invokeMethod<void>('openAppInfo');
+
+  /// Журнал отладки службы (новые записи первыми).
+  Future<List<String>> getDebugLog() async =>
+      await _channel.invokeListMethod<String>('getDebugLog') ?? const [];
+
+  Future<void> clearDebugLog() => _channel.invokeMethod<void>('clearDebugLog');
 }

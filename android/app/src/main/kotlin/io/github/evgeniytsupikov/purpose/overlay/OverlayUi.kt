@@ -12,6 +12,7 @@ import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.TextView
+import io.github.evgeniytsupikov.purpose.debug.DebugLog
 
 /**
  * Общие элементы нативных оверлеев: цвета, кнопки, параметры окна.
@@ -19,7 +20,7 @@ import android.widget.TextView
  */
 internal object OverlayUi {
 
-    const val BACKGROUND = 0xF20E1014.toInt()
+    const val BACKGROUND = 0xFF0E1014.toInt() // непрозрачный: контент приложения не виден
     const val TEXT = 0xFFF2F2F5.toInt()
     const val TEXT_MUTED = 0xFF9AA0AB.toInt()
     const val ACCENT = 0xFF7C6CFF.toInt()
@@ -46,8 +47,10 @@ internal object OverlayUi {
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.START
+            // Клавиатуру не показываем автоматически: она открывается по нажатию на поле.
+            // STATE_VISIBLE на S23 Ultra приводил к тому, что клавиатура появлялась и сразу пряталась.
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
         }
 
     fun text(context: Context, value: String, sizeSp: Float, color: Int = TEXT, bold: Boolean = false) =
@@ -110,13 +113,20 @@ internal object OverlayUi {
  */
 internal class OverlayRoot(
     context: Context,
+    private val name: String,
     private val onBack: () -> Unit,
 ) : FrameLayout(context) {
 
     init {
         setBackgroundColor(OverlayUi.BACKGROUND)
-        isFocusable = true
-        isFocusableInTouchMode = true
+        // Сам контейнер фокус не берёт: иначе он может отнять его у поля ввода.
+        // «Назад» всё равно приходит в dispatchKeyEvent, пока окно в фокусе.
+        descendantFocusability = FOCUS_AFTER_DESCENDANTS
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        DebugLog.add("overlay", "$name: фокус окна = $hasWindowFocus")
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -131,6 +141,7 @@ internal class OverlayRoot(
     override fun onApplyWindowInsets(insets: WindowInsets): WindowInsets {
         val child = getChildAt(0) ?: return insets
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            DebugLog.add("overlay", "$name: клавиатура видна = ${insets.isVisible(WindowInsets.Type.ime())}")
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime())
             child.setPadding(0, bars.top, 0, bars.bottom)
         } else {

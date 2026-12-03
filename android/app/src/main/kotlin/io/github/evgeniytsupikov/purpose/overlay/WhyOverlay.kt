@@ -13,6 +13,7 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import io.github.evgeniytsupikov.purpose.debug.DebugLog
 
 /**
  * Окно «Зачем?» (ТЗ 4.1): задача + время перед входом в целевое приложение.
@@ -63,6 +64,10 @@ class WhyOverlay(private val context: Context) {
             background = OverlayUi.fieldBackground(ctx)
             val p = OverlayUi.dp(ctx, 16)
             setPadding(p, p, p, p)
+            setOnFocusChangeListener { _, hasFocus ->
+                DebugLog.add("why", "поле ввода: фокус = $hasFocus")
+                if (hasFocus) showKeyboard(this)
+            }
         }
 
         val start = OverlayUi.pill(ctx, "Начать", filled = true)
@@ -147,14 +152,14 @@ class WhyOverlay(private val context: Context) {
             isFillViewport = true
             addView(content)
         }
-        val overlayRoot = OverlayRoot(ctx) { onResult(Result.Back) }.apply {
+        val overlayRoot = OverlayRoot(ctx, "Зачем?") { onResult(Result.Back) }.apply {
             addView(scroll)
         }
 
         windowManager.addView(overlayRoot, OverlayUi.fullScreenParams())
         root = overlayRoot
         shownFor = packageName
-        input.requestFocus()
+        DebugLog.add("why", "показано над $packageName")
     }
 
     fun hide() {
@@ -165,8 +170,18 @@ class WhyOverlay(private val context: Context) {
         } catch (_: IllegalArgumentException) {
             // Окно уже удалено системой.
         }
+        DebugLog.add("why", "скрыто (было над $shownFor)")
         root = null
         shownFor = null
+    }
+
+    /** Показ после того, как окно получило фокус, — иначе запрос теряется. */
+    private fun showKeyboard(view: View) {
+        view.post {
+            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            val shown = imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+            DebugLog.add("why", "запрос клавиатуры: принят = $shown")
+        }
     }
 
     private fun hideKeyboard(view: View) {

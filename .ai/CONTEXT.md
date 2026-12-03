@@ -41,6 +41,7 @@ Purpose — приложение линейки вместе с **EvgeniyTsupiko
 - `flutter analyze` — без замечаний; `flutter test` — все тесты зелёные.
 - Kotlin: `tool/kotlin_check.sh` — компиляция без Android SDK (в облачной среде AI dl.google.com закрыт, `flutter build apk` локально не работает). Предупреждения считаются ошибками.
 - Полная сборка APK — CI (`.github/workflows/ci.yml`), APK скачивается из артефактов запуска.
+- Если на телефоне что-то не так — попросить владельца открыть «Отладка» (жучок на главном экране), нажать «Копировать» и прислать журнал.
 - Поведение служб и оверлеев проверяет владелец на телефоне (Samsung Galaxy S23 Ultra). После каждого этапа — короткая инструкция: как собрать, поставить, что проверить.
 
 ## Секреты
@@ -69,7 +70,8 @@ Purpose — приложение линейки вместе с **EvgeniyTsupiko
   - `service/PurposeAccessibilityService.kt` — служба спец. возможностей;
   - `engine/SessionEngine.kt` — логика сессий; `engine/ForegroundFilter.kt` — какие окна игнорировать;
   - `overlay/` — нативные окна («Зачем?», общие стили);
-  - `data/` — настройки и (с этапа 2) хранилище сессий.
+  - `data/` — настройки и (с этапа 2) хранилище сессий;
+  - `debug/DebugLog.kt` — журнал отладки в памяти (экран «Отладка» во Flutter). Пишем события и решения, но не тексты задач.
 - `android/app/src/main/res/xml/accessibility_service_config.xml` — конфигурация службы.
 - `tool/kotlin_check.sh` — проверка компиляции Kotlin без Android SDK.
 - `.github/workflows/ci.yml` — анализ, тесты, сборка APK на каждый пуш.

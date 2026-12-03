@@ -2,6 +2,21 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-03 15:35 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Окно «Зачем?»: фон непрозрачный; клавиатура больше не открывается автоматически (`SOFT_INPUT_STATE_HIDDEN` вместо `STATE_VISIBLE`), а запрашивается `showSoftInput` при фокусе поля; корневой контейнер оверлея больше не фокусируемый. Добавлен журнал отладки в памяти (`debug/DebugLog.kt`, методы канала `getDebugLog`/`clearDebugLog`, Flutter-экран «Отладка» с копированием).
+- **Затронутые файлы:**
+  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/{MainActivity.kt, debug/DebugLog.kt, engine/SessionEngine.kt, overlay/OverlayUi.kt, overlay/WhyOverlay.kt, service/PurposeAccessibilityService.kt}`
+  - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `lib/pages/debug_log_page.dart`, `test/widget_test.dart`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* на S23 Ultra клавиатура в окне «Зачем?» появлялась и сразу исчезала; лента Instagram просвечивала через окно.
+  - *Что пробовал:* гипотезы — конфликт автопоказа (`STATE_VISIBLE`) с нажатием на поле и перехват фокуса корневым контейнером (`isFocusableInTouchMode`). Исправлены обе.
+  - *Что сработало:* пока не проверено на телефоне. Если не поможет — журнал отладки покажет смену фокуса окна и видимость клавиатуры; запасной вариант — отдельная нативная Activity для ввода задачи.
+
+---
+
 ## 2026-12-03 15:22 CET
 
 - **AI-агент и версия:** Claude Code

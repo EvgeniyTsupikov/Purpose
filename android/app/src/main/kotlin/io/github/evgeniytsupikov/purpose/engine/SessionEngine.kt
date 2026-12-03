@@ -2,6 +2,7 @@ package io.github.evgeniytsupikov.purpose.engine
 
 import android.os.SystemClock
 import io.github.evgeniytsupikov.purpose.data.PurposeSettings
+import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.overlay.WhyOverlay
 
 /**
@@ -42,6 +43,7 @@ class SessionEngine(
     fun onWindowChanged(packageName: String) {
         if (filter.isTransient(packageName)) return
         if (packageName == foreground) return
+        DebugLog.add("engine", "на экране: $packageName (было: $foreground)")
         foreground = packageName
 
         val now = clock()
@@ -54,7 +56,10 @@ class SessionEngine(
             val session = iterator.next()
             if (session.packageName == packageName) continue
             val leftAt = session.leftAt ?: now.also { session.leftAt = it }
-            if (now - leftAt > thresholdMs) iterator.remove() // этап 2: outcome = left
+            if (now - leftAt > thresholdMs) {
+                DebugLog.add("engine", "сессия ${session.packageName} закрыта: отсутствие > N")
+                iterator.remove() // этап 2: outcome = left
+            }
         }
 
         if (whyOverlay.shownFor != null && whyOverlay.shownFor != packageName) {
@@ -68,6 +73,7 @@ class SessionEngine(
             val leftAt = existing.leftAt
             if (leftAt == null || now - leftAt <= thresholdMs) {
                 existing.leftAt = null // вернулись в срок — сессия продолжается
+                DebugLog.add("engine", "сессия $packageName продолжается")
                 return
             }
             sessions.remove(packageName) // этап 2: outcome = left
@@ -84,6 +90,7 @@ class SessionEngine(
             skipEnabled = s.skipEnabled,
         ) { result ->
             whyOverlay.hide()
+            DebugLog.add("engine", "«Зачем?» → ${result::class.simpleName}")
             when (result) {
                 is WhyOverlay.Result.Start ->
                     sessions[packageName] = Session(packageName, result.intent, result.minutes, skipped = false)

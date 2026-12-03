@@ -10,11 +10,14 @@ void main() {
   void mockStatus({required bool enabled}) {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      if (call.method == 'getStatus') {
-        return {'accessibilityEnabled': enabled, 'serviceRunning': enabled};
-      }
-      return null;
-    });
+          if (call.method == 'getStatus') {
+            return {'accessibilityEnabled': enabled, 'serviceRunning': enabled};
+          }
+          if (call.method == 'getDebugLog') {
+            return ['12:00:00.000 [event] com.instagram.android / X'];
+          }
+          return null;
+        });
   }
 
   tearDown(() {
@@ -34,5 +37,14 @@ void main() {
     await tester.pumpWidget(PurposeApp(channel: PurposeChannel()));
     await tester.pumpAndSettle();
     expect(find.text('Purpose работает'), findsOneWidget);
+  });
+
+  testWidgets('открывает журнал отладки', (tester) async {
+    mockStatus(enabled: true);
+    await tester.pumpWidget(PurposeApp(channel: PurposeChannel()));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Отладка'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('com.instagram.android'), findsOneWidget);
   });
 }

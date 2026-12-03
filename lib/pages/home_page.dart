@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../native/purpose_channel.dart';
+import 'debug_log_page.dart';
 
 /// Этап 1: статус службы и путь к её включению.
 /// Этап 3: сюда добавятся сегодняшние сессии, журнал и настройки.
@@ -57,7 +58,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Purpose')),
+      appBar: AppBar(
+        title: const Text('Purpose'),
+        actions: [
+          IconButton(
+            tooltip: 'Отладка',
+            icon: const Icon(Icons.bug_report_outlined),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => DebugLogPage(channel: widget.channel),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
@@ -76,8 +90,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
                       (status == null
                           ? 'Проверяю…'
                           : active
-                              ? 'Открой Instagram — появится окно «Зачем?».'
-                              : 'Включи службу Purpose в настройках спец. возможностей.'),
+                          ? 'Открой Instagram — появится окно «Зачем?».'
+                          : 'Включи службу Purpose в настройках спец. возможностей.'),
                 ),
               ),
             ),
@@ -92,12 +106,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             const SizedBox(height: 8),
             const _Step(
               n: 1,
-              text: 'Нажми «Открыть спец. возможности» → «Установленные '
+              text:
+                  'Нажми «Открыть спец. возможности» → «Установленные '
                   'приложения» → Purpose → включи.',
             ),
             const _Step(
               n: 2,
-              text: 'Если переключатель серый или пишет «Ограниченный '
+              text:
+                  'Если переключатель серый или пишет «Ограниченный '
                   'параметр»: открой «О приложении», нажми ⋮ в правом '
                   'верхнем углу → «Разрешить ограниченные настройки», '
                   'и повтори шаг 1.',

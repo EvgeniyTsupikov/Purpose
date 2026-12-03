@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import io.github.evgeniytsupikov.purpose.data.PurposeSettings
+import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.engine.ForegroundFilter
 import io.github.evgeniytsupikov.purpose.engine.SessionEngine
 import io.github.evgeniytsupikov.purpose.overlay.WhyOverlay
@@ -28,17 +29,20 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
             settings = { PurposeSettings.DEFAULT }, // этап 3: настройки из SharedPreferences
         )
         isRunning = true
+        DebugLog.add("service", "подключена")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val packageName = event.packageName?.toString() ?: return
+        DebugLog.add("event", "$packageName / ${event.className}")
         engine?.onWindowChanged(packageName)
     }
 
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
+        DebugLog.add("service", "остановлена")
         engine?.release()
         engine = null
         isRunning = false
@@ -46,6 +50,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
     }
 
     override fun goHome() {
+        DebugLog.add("service", "HOME")
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 

@@ -6,6 +6,7 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.service.PurposeAccessibilityService
 
 /**
@@ -34,6 +35,11 @@ class MainActivity : FlutterActivity() {
                             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                                 .setData(Uri.fromParts("package", packageName, null)),
                         )
+                        result.success(null)
+                    }
+                    "getDebugLog" -> result.success(DebugLog.snapshot())
+                    "clearDebugLog" -> {
+                        DebugLog.clear()
                         result.success(null)
                     }
                     else -> result.notImplemented()
