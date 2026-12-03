@@ -2,6 +2,20 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-04 00:55 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** `ForegroundFilter`: сменой приложения считается только Activity (`getActivityInfo` по пакету/классу события, с кэшем; для скрытых пакетов — по суффиксу `Activity`) или окно рабочего стола (`CATEGORY_HOME`, добавлен `<queries>`). Отброшенные события пишутся в журнал отладки. `OverlayUi.fullScreenParams(context)`: размер и положение окна явно = экран минус системные панели и вырез (`currentWindowMetrics`, `getInsetsIgnoringVisibility`), `FLAG_LAYOUT_IN_SCREEN`, `fitInsetsTypes = 0`.
+- **Затронутые файлы:**
+  - `android/.../engine/ForegroundFilter.kt`, `android/.../overlay/OverlayUi.kt`, `android/.../overlay/WhyOverlay.kt`, `android/.../overlay/CheckOverlay.kt`, `android/app/src/main/AndroidManifest.xml`
+  - `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* по записи экрана с S23 Ultra: «Вход» на мгновение пропадает (видна лента) и появляется снова; клавиатура появляется и исчезает; нижняя панель навигации закрыта окном (предыдущая попытка с `fitInsetsTypes` и `windowInsetsController.show` не помогла).
+  - *Что пробовал:* гипотеза — события `TYPE_WINDOW_STATE_CHANGED` от всплывающих окон других пакетов (панель записи экрана) считались уходом из Instagram, окно пересоздавалось — отсюда и мигание, и пропажа клавиатуры.
+  - *Что сработало:* `tool/kotlin_check.sh` — OK. На телефоне не проверено; журнал отладки покажет отброшенные события (`[filter]`) и размер окна (`[overlay] экран … → окно …`).
+
+---
+
 ## 2026-12-04 00:38 CET
 
 - **AI-агент и версия:** Claude Code

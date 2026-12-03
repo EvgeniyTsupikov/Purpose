@@ -177,7 +177,7 @@ class WhyOverlay(private val context: Context) {
             addView(scroll)
         }
 
-        windowManager.addView(overlayRoot, OverlayUi.fullScreenParams())
+        windowManager.addView(overlayRoot, OverlayUi.fullScreenParams(context))
         root = overlayRoot
         shownFor = packageName
         DebugLog.add("why", "показано над $packageName")

@@ -45,32 +45,49 @@ internal object OverlayUi {
         ).toInt()
 
     /**
-     * Окно на всю область приложения, но **не поверх системных панелей**: строка
-     * состояния (шторка) и кнопки навигации остаются доступными.
+     * Окно на всю область между системными панелями: строка состояния (шторка)
+     * и кнопки навигации остаются видимыми и нажимаемыми.
      * Фокусируемое — чтобы работали клавиатура и «Назад».
+     *
+     * Размер и положение задаются явно: на S23 Ultra `fitInsetsTypes` для
+     * TYPE_ACCESSIBILITY_OVERLAY не срабатывал, и окно закрывало панель навигации.
      */
-    @Suppress("DEPRECATION") // ADJUST_RESIZE: нужен для окон поверх приложений и на Android 11+
-    fun fullScreenParams(): WindowManager.LayoutParams =
-        WindowManager.LayoutParams(
+    @Suppress("DEPRECATION") // ADJUST_RESIZE и getMetrics — для окон поверх приложений и Android < 11
+    fun fullScreenParams(context: Context): WindowManager.LayoutParams {
+        val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            // Без FLAG_LAYOUT_IN_SCREEN: окно не залезает под системные панели.
-            // NOT_TOUCH_MODAL: касания вне окна (шторка, кнопки навигации) уходят системе;
-            // внутри окна приложение под ним всё так же недоступно.
-            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            // IN_SCREEN: x/y — координаты экрана. NOT_TOUCH_MODAL: касания вне окна
+            // (шторка, кнопки навигации) уходят системе; приложение под окном недоступно.
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT,
-        ).apply {
-            gravity = Gravity.TOP or Gravity.START
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                // Рамка окна отступает от строки состояния, панели навигации и выреза камеры.
-                fitInsetsTypes = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-            }
-            // Клавиатуру не показываем автоматически: она открывается по нажатию на поле.
-            // STATE_VISIBLE на S23 Ultra приводил к тому, что клавиатура появлялась и сразу пряталась.
-            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
-                WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+        )
+        params.gravity = Gravity.TOP or Gravity.START
+        // Клавиатуру не показываем автоматически: она открывается по нажатию на поле.
+        params.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+            WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+            val metrics = wm.currentWindowMetrics
+            val bars = metrics.windowInsets.getInsetsIgnoringVisibility(
+                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout(),
+            )
+            val bounds = metrics.bounds
+            params.fitInsetsTypes = 0 // отступы уже учтены в размере
+            params.x = bars.left
+            params.y = bars.top
+            params.width = bounds.width() - bars.left - bars.right
+            params.height = bounds.height() - bars.top - bars.bottom
+            DebugLog.add(
+                "overlay",
+                "экран ${bounds.width()}x${bounds.height()}, панели: верх ${bars.top}, низ ${bars.bottom} → " +
+                    "окно ${params.width}x${params.height}",
+            )
         }
+        return params
+    }
 
     fun text(context: Context, value: String, sizeSp: Float, color: Int = TEXT, bold: Boolean = false) =
         TextView(context).apply {

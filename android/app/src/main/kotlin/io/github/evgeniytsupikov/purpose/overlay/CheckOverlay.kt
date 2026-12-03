@@ -92,7 +92,7 @@ class CheckOverlay(private val context: Context) {
             addView(scroll)
         }
 
-        windowManager.addView(overlayRoot, OverlayUi.fullScreenParams())
+        windowManager.addView(overlayRoot, OverlayUi.fullScreenParams(context))
         root = overlayRoot
         shownFor = packageName
         DebugLog.add("check", "показано над $packageName")

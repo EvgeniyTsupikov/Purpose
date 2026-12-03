@@ -1,31 +1,73 @@
 package io.github.evgeniytsupikov.purpose.engine
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.view.inputmethod.InputMethodManager
+import io.github.evgeniytsupikov.purpose.debug.DebugLog
 
 /**
  * Отсекает «сквозные» окна: они появляются поверх приложения, но не означают,
- * что пользователь из него ушёл (клавиатура, шторка, сам Purpose и т.п.).
+ * что пользователь из него ушёл (клавиатура, шторка, запись экрана, сам Purpose и т.п.).
  *
- * Без этого фильтра вызов клавиатуры в Instagram выглядел бы как уход из Instagram.
+ * Без этого фильтра панель записи экрана выглядела бы как уход из Instagram:
+ * экран «Вход» пересоздавался (мигание, пропадала клавиатура) — S23 Ultra, 2026-12-04.
  */
 class ForegroundFilter(context: Context) {
 
     private val ownPackage = context.packageName
+    private val packageManager = context.packageManager
     private val inputMethodManager =
         context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
 
-    /**
-     * [className] — класс окна из события. Свои оверлеи сквозные, а экраны самого
-     * Purpose (Activity) — обычное приложение: уход в Purpose ставит сессию на паузу.
-     */
-    fun isTransient(packageName: String, className: String?): Boolean =
-        (packageName == ownPackage && !isOwnActivity(className)) ||
-            packageName in SYSTEM_OVERLAYS ||
-            packageName in imePackages()
+    /** Кэш «это полноэкранный экран приложения (Activity)?» по `пакет/класс`. */
+    private val activityCache = HashMap<String, Boolean>()
 
-    private fun isOwnActivity(className: String?): Boolean =
-        className != null && className.startsWith(ownPackage) && className.endsWith("Activity")
+    /**
+     * true — событие не означает смену приложения на экране: клавиатура, шторка,
+     * всплывающие окна и панели других приложений (запись экрана, пузыри, тосты),
+     * собственные оверлеи Purpose.
+     *
+     * Сменой приложения считаем только открытие **Activity** (полноэкранного экрана)
+     * или любое окно рабочего стола / «Недавних».
+     */
+    fun isTransient(packageName: String, className: String?): Boolean = when {
+        packageName in SYSTEM_OVERLAYS || packageName in imePackages() -> true
+        packageName in launcherPackages() -> false
+        else -> !isActivity(packageName, className)
+    }
+
+    private fun isActivity(packageName: String, className: String?): Boolean {
+        if (className.isNullOrEmpty()) return false
+        val key = "$packageName/$className"
+        activityCache[key]?.let { return it }
+        val result = try {
+            packageManager.getActivityInfo(ComponentName(packageName, className), 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            // Пакет может быть скрыт от нас (видимость пакетов Android 11+): тогда — по имени класса.
+            if (isVisible(packageName)) false else className.endsWith("Activity")
+        }
+        if (!result) DebugLog.add("filter", "не экран приложения: $key")
+        activityCache[key] = result
+        return result
+    }
+
+    private fun isVisible(packageName: String): Boolean =
+        try {
+            packageManager.getApplicationInfo(packageName, 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        }
+
+    /** Рабочие столы (у Samsung это ещё и «Недавние»). */
+    private fun launcherPackages(): Set<String> =
+        packageManager.queryIntentActivities(
+            Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+            PackageManager.MATCH_DEFAULT_ONLY,
+        ).mapTo(HashSet()) { it.activityInfo.packageName }
 
     /** Клавиатуры: список может меняться (установили новую), поэтому читаем каждый раз. */
     private fun imePackages(): Set<String> =
