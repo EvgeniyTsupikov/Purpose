@@ -1,13 +1,19 @@
 package io.github.evgeniytsupikov.purpose.overlay
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
@@ -28,6 +34,7 @@ internal object OverlayUi {
     const val SURFACE = 0xFF1E2229.toInt()
     const val SURFACE_BORDER = 0xFF343A45.toInt()
     const val DISABLED = 0xFF2A2E36.toInt()
+    const val RIPPLE = 0x40FFFFFF
 
     fun dp(context: Context, value: Int): Int =
         TypedValue.applyDimension(
@@ -76,10 +83,13 @@ internal object OverlayUi {
             setPillStyle(this, filled = filled, enabled = true)
         }
 
+    /**
+     * Стиль «пилюли». [enabled] = false — только вид: кнопка остаётся нажимаемой,
+     * чтобы по тапу объяснить, чего не хватает (см. «Начать» в WhyOverlay).
+     */
     fun setPillStyle(view: TextView, filled: Boolean, enabled: Boolean) {
         val context = view.context
-        view.isEnabled = enabled
-        view.background = GradientDrawable().apply {
+        val shape = GradientDrawable().apply {
             cornerRadius = dp(context, 28).toFloat()
             when {
                 !enabled -> setColor(DISABLED)
@@ -90,6 +100,7 @@ internal object OverlayUi {
                 }
             }
         }
+        view.background = withRipple(shape, dp(context, 28).toFloat())
         view.setTextColor(
             when {
                 !enabled -> TEXT_MUTED
@@ -97,6 +108,24 @@ internal object OverlayUi {
                 else -> TEXT
             },
         )
+    }
+
+    /** Волна при нажатии поверх [content]; без content — только волна (для текстовых кнопок). */
+    fun withRipple(content: Drawable?, radius: Float): RippleDrawable {
+        val mask = GradientDrawable().apply {
+            cornerRadius = radius
+            setColor(Color.WHITE)
+        }
+        return RippleDrawable(ColorStateList.valueOf(RIPPLE), content, mask)
+    }
+
+    /** Нажатие: короткая вибрация (как у системных кнопок) + запись в журнал отладки. */
+    fun onTap(view: View, name: String, action: () -> Unit) {
+        view.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            DebugLog.add("tap", name)
+            action()
+        }
     }
 
     /** Фон поля ввода. */

@@ -71,17 +71,34 @@ class WhyOverlay(private val context: Context) {
         }
 
         val start = OverlayUi.pill(ctx, "Начать", filled = true)
+        // Подсказка под «Начать»: появляется, если нажать её раньше времени.
+        val hint = OverlayUi.text(ctx, "", 14f, OverlayUi.TEXT_MUTED).apply {
+            gravity = Gravity.CENTER
+            visibility = View.GONE
+        }
+
+        fun missing(): String? {
+            val noText = input.text.isBlank()
+            val noTime = selectedMinutes == null
+            return when {
+                noText && noTime -> "Напиши задачу и выбери время"
+                noText -> "Напиши задачу"
+                noTime -> "Выбери время"
+                else -> null
+            }
+        }
 
         fun refreshStart() {
-            val ready = input.text.isNotBlank() && selectedMinutes != null
+            val ready = missing() == null
             OverlayUi.setPillStyle(start, filled = true, enabled = ready)
+            if (ready) hint.visibility = View.GONE
         }
 
         val timeButtons = minuteOptions.map { minutes ->
             OverlayUi.pill(ctx, "$minutes мин", filled = false)
         }
         timeButtons.forEachIndexed { index, button ->
-            button.setOnClickListener {
+            OverlayUi.onTap(button, "время ${minuteOptions[index]} мин") {
                 selectedMinutes = minuteOptions[index]
                 timeButtons.forEachIndexed { i, b ->
                     OverlayUi.setPillStyle(b, filled = i == index, enabled = true)
@@ -104,11 +121,15 @@ class WhyOverlay(private val context: Context) {
             }
         }
 
-        start.setOnClickListener {
-            val minutes = selectedMinutes ?: return@setOnClickListener
-            val text = input.text.toString().trim()
-            if (text.isEmpty()) return@setOnClickListener
-            onResult(Result.Start(text, minutes))
+        OverlayUi.onTap(start, "Начать") {
+            val problem = missing()
+            val minutes = selectedMinutes
+            if (problem != null || minutes == null) {
+                hint.text = problem ?: ""
+                hint.visibility = View.VISIBLE
+                return@onTap
+            }
+            onResult(Result.Start(input.text.toString().trim(), minutes))
         }
 
         val content = LinearLayout(ctx).apply {
@@ -135,13 +156,15 @@ class WhyOverlay(private val context: Context) {
             }
             addView(row, spaced(ctx, top = 12))
             addView(start, spaced(ctx, top = 28))
+            addView(hint, spaced(ctx, top = 8))
 
             if (skipEnabled) {
                 val skip = OverlayUi.text(ctx, "Пропустить", 15f, OverlayUi.TEXT_MUTED).apply {
                     gravity = Gravity.CENTER
                     minHeight = OverlayUi.dp(ctx, 48)
                     isClickable = true
-                    setOnClickListener { onResult(Result.Skip) }
+                    background = OverlayUi.withRipple(null, OverlayUi.dp(ctx, 24).toFloat())
+                    OverlayUi.onTap(this, "Пропустить") { onResult(Result.Skip) }
                 }
                 addView(skip, spaced(ctx, top = 8))
             }
