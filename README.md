@@ -21,7 +21,11 @@ flutter run --release        # телефон по USB
 flutter build apk --release  # build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Без локального SDK: каждый пуш собирает APK в GitHub Actions (вкладка **Actions** → запуск → **Artifacts** → `purpose-apk`).
+Без локального SDK — готовый APK последней сборки (пре-релиз `dev`, обновляется при каждом пуше в `main` и `claude/**`):
+
+**[purpose-dev.apk](https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk)**
+
+Также APK есть в GitHub Actions: вкладка **Actions** → запуск → **Artifacts** → `purpose-apk` (zip).
 
 ## Первый запуск
 

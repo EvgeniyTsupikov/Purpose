@@ -1,11 +1,21 @@
 name: CI
 
 # Каждый пуш и PR: зависимости, анализ, тесты, сборка APK.
-# Готовый APK — во вкладке Actions → запуск → Artifacts → purpose-apk.
+# Пуш в main или claude/** ещё и публикует APK в пре-релиз «dev»:
+# прямая ссылка https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk
+# Кроме того, APK есть в Actions → запуск → Artifacts → purpose-apk.
 on:
   push:
   pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Публикации в «dev» не должны обгонять друг друга.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -65,3 +75,20 @@ jobs:
           name: purpose-apk
           path: dist/*.apk
           retention-days: 14
+
+      - name: Опубликовать в пре-релиз «dev»
+        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/'))
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp dist/*.apk dist/purpose-dev.apk
+          notes="Сборка из ветки \`${GITHUB_REF_NAME}\`, коммит ${GITHUB_SHA::7} ($(date -u '+%Y-%m-%d %H:%M UTC')).
+
+          Скачать: purpose-dev.apk ниже. Если в репозитории не заданы секреты подписи, перед установкой удалите предыдущую версию."
+          # Пересоздаём релиз и тег на текущем коммите — ссылка на файл остаётся той же.
+          gh release delete dev --yes --cleanup-tag 2>/dev/null || true
+          gh release create dev dist/purpose-dev.apk \
+            --target "$GITHUB_SHA" \
+            --title "Purpose dev (${GITHUB_SHA::7})" \
+            --notes "$notes" \
+            --prerelease
