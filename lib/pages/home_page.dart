@@ -58,20 +58,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Purpose'),
-        actions: [
-          IconButton(
-            tooltip: 'Отладка',
-            icon: const Icon(Icons.bug_report_outlined),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => DebugLogPage(channel: widget.channel),
-              ),
-            ),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Purpose')),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
@@ -100,6 +87,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onPressed: widget.channel.openAccessibilitySettings,
               icon: const Icon(Icons.accessibility_new),
               label: const Text('Открыть спец. возможности'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => DebugLogPage(channel: widget.channel),
+                ),
+              ),
+              icon: const Icon(Icons.bug_report_outlined),
+              label: const Text('Журнал отладки'),
             ),
             const SizedBox(height: 24),
             Text('Как включить', style: theme.textTheme.titleMedium),
