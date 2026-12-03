@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Purpose</string>
+    <string name="accessibility_service_label">Purpose</string>
+    <string name="accessibility_service_summary">Спрашивает «Зачем?» перед входом в отвлекающие приложения.</string>
+    <string name="accessibility_service_description">Purpose видит только то, какое приложение сейчас открыто. Когда вы открываете отслеживаемое приложение (например, Instagram), Purpose показывает поверх него окно «Зачем?», а когда время выходит — «Still on task?» и может вернуть вас на рабочий стол. Содержимое экранов не читается, данные хранятся только на телефоне.</string>
+</resources>

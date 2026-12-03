@@ -1,0 +1,145 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../native/purpose_channel.dart';
+
+/// Этап 1: статус службы и путь к её включению.
+/// Этап 3: сюда добавятся сегодняшние сессии, журнал и настройки.
+class HomePage extends StatefulWidget {
+  const HomePage({super.key, required this.channel});
+
+  final PurposeChannel channel;
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
+  ServiceStatus? _status;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Вернулись из системных настроек — статус мог измениться.
+    if (state == AppLifecycleState.resumed) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final status = await widget.channel.getStatus();
+      if (!mounted) return;
+      setState(() {
+        _status = status;
+        _error = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final status = _status;
+    final active = status != null && status.accessibilityEnabled;
+    final theme = Theme.of(context);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Purpose')),
+      body: RefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: ListTile(
+                leading: Icon(
+                  active ? Icons.check_circle : Icons.error_outline,
+                  color: active ? Colors.green : theme.colorScheme.error,
+                  size: 32,
+                ),
+                title: Text(active ? 'Purpose работает' : 'Служба выключена'),
+                subtitle: Text(
+                  _error ??
+                      (status == null
+                          ? 'Проверяю…'
+                          : active
+                              ? 'Открой Instagram — появится окно «Зачем?».'
+                              : 'Включи службу Purpose в настройках спец. возможностей.'),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: widget.channel.openAccessibilitySettings,
+              icon: const Icon(Icons.accessibility_new),
+              label: const Text('Открыть спец. возможности'),
+            ),
+            const SizedBox(height: 24),
+            Text('Как включить', style: theme.textTheme.titleMedium),
+            const SizedBox(height: 8),
+            const _Step(
+              n: 1,
+              text: 'Нажми «Открыть спец. возможности» → «Установленные '
+                  'приложения» → Purpose → включи.',
+            ),
+            const _Step(
+              n: 2,
+              text: 'Если переключатель серый или пишет «Ограниченный '
+                  'параметр»: открой «О приложении», нажми ⋮ в правом '
+                  'верхнем углу → «Разрешить ограниченные настройки», '
+                  'и повтори шаг 1.',
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: widget.channel.openAppInfo,
+                child: const Text('Открыть «О приложении»'),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Purpose видит только то, какое приложение открыто. '
+              'Содержимое экранов не читается, данные остаются на телефоне.',
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Step extends StatelessWidget {
+  const _Step({required this.n, required this.text});
+
+  final int n;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(radius: 12, child: Text('$n')),
+          const SizedBox(width: 12),
+          Expanded(child: Text(text)),
+        ],
+      ),
+    );
+  }
+}

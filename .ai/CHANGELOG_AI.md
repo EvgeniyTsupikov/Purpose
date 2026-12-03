@@ -1,0 +1,20 @@
+# Журнал изменений AI-ассистентов
+
+Записи добавляются в хронологическом порядке, новая запись — сверху.
+
+## 2026-12-03 14:49 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Создан проект Purpose (этап 1 MVP): Flutter 3.50.1 + Kotlin, `applicationId = io.github.evgeniytsupikov.purpose`. Нативная служба спец. возможностей детектирует Instagram и показывает нативный оверлей «Зачем?» (задача, 5/15/30 мин, «Начать», «Пропустить», «Назад» → рабочий стол); настройки захардкожены. Пауза N = 5 мин, чтобы окно не появлялось при каждом возврате. Flutter-экран статуса службы. Подпись release через `android/key.properties` (как в CJ). CI собирает APK и выкладывает в артефакты. Добавлены `PURPOSE_SPEC.md` (ТЗ), `CLAUDE.md`, `.ai/` (по образцу CJ + `ARCHITECTURE.md`, `ROADMAP.md`), `tool/kotlin_check.sh`.
+- **Затронутые файлы:**
+  - `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.gitignore`, `.metadata`
+  - `lib/main.dart`, `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`
+  - `android/` (шаблон Flutter), `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`
+  - `android/app/src/main/res/xml/accessibility_service_config.xml`, `android/app/src/main/res/values/strings.xml`
+  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/**`
+  - `.github/workflows/ci.yml`, `tool/kotlin_check.sh`
+  - `PURPOSE_SPEC.md`, `CLAUDE.md`, `README.md`, `CHANGELOG.md`, `.ai/*`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* в облачной среде нет Android SDK (dl.google.com и jar-файлы maven.google.com закрыты прокси) — `flutter build apk` локально невозможен. У CJ экспорта ещё нет, сравнивать формат не с чем.
+  - *Что пробовал:* Flutter 3.50.1 из git (как в CJ) — `flutter create`, `analyze`, `test` работают. Kotlin компилировал kotlinc 2.2.20 против Robolectric `android-all` (Maven Central) и `flutter_embedding` (storage.googleapis.com); `LifecycleOwner` из androidx недоступен — заменён заглушкой.
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 2/2, `tool/kotlin_check.sh` — Kotlin компилируется с `-Werror`. Сборку APK проверяет CI. Шаблон Flutter 3.50 подключает `material_ui` вместо устаревшего `package:flutter/material.dart` — используется он. Хранилище данных: владелец — Kotlin (SQLite + SharedPreferences), Flutter — только через `MethodChannel` (см. `.ai/ARCHITECTURE.md`).
