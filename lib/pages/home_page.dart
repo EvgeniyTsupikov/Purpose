@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../native/purpose_channel.dart';
 import 'debug_log_page.dart';
+import 'journal_page.dart';
 
 /// Этап 1: статус службы и путь к её включению.
 /// Этап 3: сюда добавятся сегодняшние сессии, журнал и настройки.
@@ -109,6 +110,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               onPressed: widget.channel.openAccessibilitySettings,
               icon: const Icon(Icons.accessibility_new),
               label: const Text('Открыть спец. возможности'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => JournalPage(channel: widget.channel),
+                ),
+              ),
+              icon: const Icon(Icons.history),
+              label: const Text('Журнал'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(

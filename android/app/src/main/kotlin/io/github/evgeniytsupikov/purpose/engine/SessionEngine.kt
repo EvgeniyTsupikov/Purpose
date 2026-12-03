@@ -2,14 +2,19 @@ package io.github.evgeniytsupikov.purpose.engine
 
 import android.os.SystemClock
 import io.github.evgeniytsupikov.purpose.data.PurposeSettings
+import io.github.evgeniytsupikov.purpose.data.PurposeStore
+import io.github.evgeniytsupikov.purpose.data.PurposeStore.Event
+import io.github.evgeniytsupikov.purpose.data.PurposeStore.Outcome
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.overlay.WhyOverlay
+import java.util.UUID
 
 /**
  * Логика сессий. Получает «на экране теперь пакет X» и решает, что показать.
  *
- * Этап 1: окно «Зачем?» и правило паузы N минут (чтобы окно не появлялось
- * при каждом возврате). Таймер, «Still on task?» и журнал — этап 2.
+ * Сейчас: окно «Зачем?», правило паузы N минут, учёт активного времени,
+ * запись сессий и ленты событий в [PurposeStore].
+ * Этап 2: таймер, «Still on task?», продления, игнорирование.
  *
  * Все методы вызываются в главном потоке (события службы и клики оверлеев).
  */
@@ -17,8 +22,12 @@ class SessionEngine(
     private val host: Host,
     private val filter: ForegroundFilter,
     private val whyOverlay: WhyOverlay,
+    private val store: PurposeStore,
     private val settings: () -> PurposeSettings,
+    /** Монотонные часы — для длительностей (не зависят от смены времени). */
     private val clock: () -> Long = SystemClock::elapsedRealtime,
+    /** Настенные часы — для записей журнала. */
+    private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
 
     /** То, что движку нужно от службы. */
@@ -28,14 +37,20 @@ class SessionEngine(
     }
 
     /** Открытая сессия в одном целевом приложении. */
-    private data class Session(
+    private class Session(
+        val id: String,
         val packageName: String,
-        val intent: String,
-        val plannedMinutes: Int,
-        val skipped: Boolean,
-        /** Когда приложение ушло с экрана; null — сейчас на экране. */
+        val appName: String,
+        /** Накопленное активное время до последней паузы. */
+        var activeMs: Long = 0,
+        /** С какого момента идёт текущий активный отрезок; null — пауза. */
+        var resumedAt: Long?,
+        /** Когда приложение ушло с экрана (монотонно и по настенным часам). */
         var leftAt: Long? = null,
-    )
+        var leftAtWall: Long? = null,
+    ) {
+        val activeSeconds: Long get() = activeMs / 1000
+    }
 
     private val sessions = HashMap<String, Session>()
     private var foreground: String? = null
@@ -48,17 +63,17 @@ class SessionEngine(
 
         val now = clock()
         val s = settings()
-
-        // Все остальные сессии — на паузе; просроченные закрываем.
         val thresholdMs = s.pauseThresholdMinutes * MINUTE_MS
+
+        // Остальные сессии — на паузе; просроченные закрываем.
         val iterator = sessions.values.iterator()
         while (iterator.hasNext()) {
             val session = iterator.next()
             if (session.packageName == packageName) continue
-            val leftAt = session.leftAt ?: now.also { session.leftAt = it }
-            if (now - leftAt > thresholdMs) {
-                DebugLog.add("engine", "сессия ${session.packageName} закрыта: отсутствие > N")
-                iterator.remove() // этап 2: outcome = left
+            if (session.leftAt == null) pause(session, now)
+            if (now - session.leftAt!! > thresholdMs) {
+                closeLeft(session)
+                iterator.remove()
             }
         }
 
@@ -71,21 +86,61 @@ class SessionEngine(
         val existing = sessions[packageName]
         if (existing != null) {
             val leftAt = existing.leftAt
-            if (leftAt == null || now - leftAt <= thresholdMs) {
-                existing.leftAt = null // вернулись в срок — сессия продолжается
-                DebugLog.add("engine", "сессия $packageName продолжается")
+            if (leftAt == null) return
+            if (now - leftAt <= thresholdMs) {
+                resume(existing, now)
                 return
             }
-            sessions.remove(packageName) // этап 2: outcome = left
+            closeLeft(existing)
+            sessions.remove(packageName)
         }
 
         showWhy(packageName, s)
     }
 
+    private fun pause(session: Session, now: Long) {
+        session.resumedAt?.let { session.activeMs += now - it }
+        session.resumedAt = null
+        session.leftAt = now
+        val wall = wallClock()
+        session.leftAtWall = wall
+        store.updateProgress(session.id, session.activeSeconds, wall)
+        store.addEvent(
+            Event.APP_LEFT, wall, session.packageName, session.appName, session.id,
+            details = "активно ${session.activeSeconds} с",
+        )
+        DebugLog.add("engine", "пауза ${session.packageName}, активно ${session.activeSeconds} с")
+    }
+
+    private fun resume(session: Session, now: Long) {
+        val awaySeconds = (now - (session.leftAt ?: now)) / 1000
+        session.leftAt = null
+        session.leftAtWall = null
+        session.resumedAt = now
+        store.addEvent(
+            Event.APP_RETURNED, wallClock(), session.packageName, session.appName, session.id,
+            details = "отсутствие $awaySeconds с",
+        )
+        DebugLog.add("engine", "сессия ${session.packageName} продолжается")
+    }
+
+    /** Отсутствовали дольше N — сессия закрыта (`left`) моментом ухода. */
+    private fun closeLeft(session: Session) {
+        val endedAt = session.leftAtWall ?: wallClock()
+        store.closeSession(session.id, Outcome.LEFT, endedAt, session.activeSeconds)
+        store.addEvent(
+            Event.SESSION_ENDED, endedAt, session.packageName, session.appName, session.id,
+            details = Outcome.LEFT.code,
+        )
+        DebugLog.add("engine", "сессия ${session.packageName} закрыта: отсутствие > N")
+    }
+
     private fun showWhy(packageName: String, s: PurposeSettings) {
+        val appName = host.appName(packageName)
+        store.addEvent(Event.WHY_SHOWN, wallClock(), packageName, appName)
         whyOverlay.show(
             packageName = packageName,
-            appName = host.appName(packageName),
+            appName = appName,
             minuteOptions = s.entryMinutes,
             skipEnabled = s.skipEnabled,
         ) { result ->
@@ -93,24 +148,48 @@ class SessionEngine(
             DebugLog.add("engine", "«Зачем?» → ${result::class.simpleName}")
             when (result) {
                 is WhyOverlay.Result.Start ->
-                    sessions[packageName] = Session(packageName, result.intent, result.minutes, skipped = false)
+                    startSession(packageName, appName, result.intent, result.minutes, skipped = false)
                 WhyOverlay.Result.Skip ->
-                    sessions[packageName] = Session(packageName, SKIPPED_INTENT, s.skipMinutes, skipped = true)
-                WhyOverlay.Result.Back -> host.goHome()
+                    startSession(packageName, appName, SKIPPED_INTENT, s.skipMinutes, skipped = true)
+                WhyOverlay.Result.Back -> {
+                    store.addEvent(Event.WHY_BACK, wallClock(), packageName, appName)
+                    host.goHome()
+                }
             }
         }
     }
 
-    /** Забыть сессию приложения: при следующем входе снова «Зачем?» (кнопка проверки во Flutter). */
-    fun resetSession(packageName: String) {
-        if (sessions.remove(packageName) != null) {
-            DebugLog.add("engine", "сессия $packageName сброшена вручную")
-        }
+    private fun startSession(packageName: String, appName: String, intent: String, minutes: Int, skipped: Boolean) {
+        val id = UUID.randomUUID().toString()
+        val wall = wallClock()
+        store.insertSession(id, packageName, appName, intent, minutes, skipped, wall)
+        store.addEvent(
+            if (skipped) Event.SESSION_SKIPPED else Event.SESSION_STARTED,
+            wall, packageName, appName, id,
+            details = "$minutes мин",
+        )
+        sessions[packageName] = Session(id, packageName, appName, resumedAt = clock())
     }
 
-    /** Служба отключается: убрать окна. */
+    /** Забыть сессию приложения: при следующем входе снова «Зачем?» (кнопка проверки во Flutter). */
+    fun resetSession(packageName: String) {
+        val session = sessions.remove(packageName) ?: return
+        val now = clock()
+        session.resumedAt?.let { session.activeMs += now - it }
+        val wall = wallClock()
+        store.closeSession(session.id, Outcome.LEFT, session.leftAtWall ?: wall, session.activeSeconds)
+        store.addEvent(Event.SESSION_RESET, wall, packageName, session.appName, session.id)
+        DebugLog.add("engine", "сессия $packageName сброшена вручную")
+    }
+
+    /** Служба отключается: убрать окна, закрыть открытые сессии. */
     fun release() {
         whyOverlay.hide()
+        val now = clock()
+        for (session in sessions.values) {
+            session.resumedAt?.let { session.activeMs += now - it }
+            store.closeSession(session.id, Outcome.LEFT, session.leftAtWall ?: wallClock(), session.activeSeconds)
+        }
         sessions.clear()
         foreground = null
     }

@@ -64,13 +64,13 @@ Purpose — приложение линейки вместе с **EvgeniyTsupiko
 - `README.md` — описание проекта для человека.
 - `CHANGELOG.md` — пользовательская история версий (Keep a Changelog, SemVer).
 - `pubspec.yaml` — зависимости и метаданные Flutter-проекта.
-- `lib/` — Flutter-UI: `main.dart`, `native/purpose_channel.dart` (обёртка канала), `pages/`.
+- `lib/` — Flutter-UI: `main.dart`, `native/purpose_channel.dart` (обёртка канала), `models/journal.dart`, `pages/` (главный, журнал, отладка).
 - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/` — нативная часть:
   - `MainActivity.kt` — обработчик `MethodChannel`;
   - `service/PurposeAccessibilityService.kt` — служба спец. возможностей;
   - `engine/SessionEngine.kt` — логика сессий; `engine/ForegroundFilter.kt` — какие окна игнорировать;
   - `overlay/` — нативные окна («Зачем?», общие стили);
-  - `data/` — настройки и (с этапа 2) хранилище сессий;
+  - `data/PurposeSettings.kt` — настройки; `data/PurposeStore.kt` — SQLite `purpose.db`: журнал сессий и лента событий;
   - `debug/DebugLog.kt` — журнал отладки в памяти (экран «Отладка» во Flutter). Пишем события и решения, но не тексты задач.
 - `android/app/src/main/res/xml/accessibility_service_config.xml` — конфигурация службы.
 - `tool/kotlin_check.sh` — проверка компиляции Kotlin без Android SDK.

@@ -1,5 +1,7 @@
 import 'package:flutter/services.dart';
 
+import '../models/journal.dart';
+
 /// Состояние нативной службы.
 class ServiceStatus {
   const ServiceStatus({
@@ -46,6 +48,28 @@ class PurposeChannel {
         'resetSession': resetSession,
       }) ??
       false;
+
+  /// Журнал сессий, новые первыми.
+  Future<List<Session>> getSessions({int limit = 200}) async {
+    final list = await _channel.invokeListMethod<Object?>('getSessions', {
+      'limit': limit,
+    });
+    return [
+      for (final m in list ?? const [])
+        Session.fromMap(m as Map<Object?, Object?>),
+    ];
+  }
+
+  /// Лента событий, новые первыми.
+  Future<List<JournalEvent>> getEvents({int limit = 500}) async {
+    final list = await _channel.invokeListMethod<Object?>('getEvents', {
+      'limit': limit,
+    });
+    return [
+      for (final m in list ?? const [])
+        JournalEvent.fromMap(m as Map<Object?, Object?>),
+    ];
+  }
 
   /// Журнал отладки службы (новые записи первыми).
   Future<List<String>> getDebugLog() async =>

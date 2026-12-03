@@ -2,6 +2,21 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-04 00:29 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Добавлено хранилище `PurposeStore` (SQLite `purpose.db`, без Room): таблица `sessions` (поля ТЗ, раздел 6) и `events` (лента событий, последние 5000). `SessionEngine` считает активное время (`elapsedRealtime`, без пауз), пишет начало/пропуск сессии, уход/возврат, закрытие `left` по правилу N, ручной сброс; служба при подключении закрывает «осиротевшие» сессии. Методы канала `getSessions`, `getEvents`. Flutter: экран «Журнал» с вкладками «Сессии» / «События» (по просьбе владельца — оба журнала).
+- **Затронутые файлы:**
+  - `android/.../data/PurposeStore.kt` (новый), `android/.../engine/SessionEngine.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/.../MainActivity.kt`
+  - `lib/models/journal.dart` (новый), `lib/pages/journal_page.dart` (новый), `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`
+  - `test/widget_test.dart`, `test/journal_format_test.dart` (новый)
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* итоги `done` / `distracted` / `kicked` появятся только с окном «Still on task?» (этап 2); пока сессии закрываются как `left`.
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 7/7, `tool/kotlin_check.sh` — OK. Работа с SQLite на телефоне не проверена.
+
+---
+
 ## 2026-12-04 00:18 CET
 
 - **AI-агент и версия:** Claude Code

@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import io.github.evgeniytsupikov.purpose.data.PurposeSettings
+import io.github.evgeniytsupikov.purpose.data.PurposeStore
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.engine.ForegroundFilter
 import io.github.evgeniytsupikov.purpose.engine.SessionEngine
@@ -22,10 +23,18 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        val store = PurposeStore.get(this)
+        val orphans = store.closeOrphans()
+        store.addEvent(
+            PurposeStore.Event.SERVICE_ON,
+            System.currentTimeMillis(),
+            details = if (orphans > 0) "незакрытых сессий: $orphans" else null,
+        )
         engine = SessionEngine(
             host = this,
             filter = ForegroundFilter(this),
             whyOverlay = WhyOverlay(this),
+            store = store,
             settings = { PurposeSettings.DEFAULT }, // этап 3: настройки из SharedPreferences
         )
         isRunning = true
@@ -45,6 +54,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
     override fun onDestroy() {
         DebugLog.add("service", "остановлена")
         engine?.release()
+        PurposeStore.get(this).addEvent(PurposeStore.Event.SERVICE_OFF, System.currentTimeMillis())
         engine = null
         isRunning = false
         instance = null

@@ -6,6 +6,7 @@ import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import io.github.evgeniytsupikov.purpose.data.PurposeStore
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.service.PurposeAccessibilityService
 
@@ -42,6 +43,12 @@ class MainActivity : FlutterActivity() {
                         val reset = call.argument<Boolean>("resetSession") ?: false
                         result.success(pkg != null && openApp(pkg, reset))
                     }
+                    "getSessions" -> result.success(
+                        PurposeStore.get(this).sessions(call.argument<Int>("limit") ?: 200),
+                    )
+                    "getEvents" -> result.success(
+                        PurposeStore.get(this).events(call.argument<Int>("limit") ?: 500),
+                    )
                     "getDebugLog" -> result.success(DebugLog.snapshot())
                     "clearDebugLog" -> {
                         DebugLog.clear()

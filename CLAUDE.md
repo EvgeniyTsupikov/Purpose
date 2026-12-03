@@ -24,6 +24,8 @@ Kotlin: `MainActivity.kt`. Dart: `lib/native/purpose_channel.dart`.
 | `openAccessibilitySettings` | — | `null` | 1 |
 | `openAppInfo` | — | `null` (экран «О приложении» — для «Разрешить ограниченные настройки») | 1 |
 | `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false`, если приложение не установлено. `resetSession` забывает его сессию, чтобы появилось «Зачем?» | 1 |
+| `getSessions` | `{limit: int}` (по умолчанию 200) | `List<Map>` — сессии, новые первыми; поля как в ТЗ, раздел 6 (`startedAt`/`endedAt` — epoch ms, `outcome` = null, пока идёт) | 2 |
+| `getEvents` | `{limit: int}` (по умолчанию 500) | `List<Map>` — лента: `{at, type, appPackage, appName, sessionId, details}`, новые первыми; типы — `PurposeStore.Event` | 2 |
 | `getDebugLog` | — | `List<String>` — журнал отладки, новые записи первыми | 1 |
 | `clearDebugLog` | — | `null` | 1 |
 
