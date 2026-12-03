@@ -15,10 +15,17 @@ class ForegroundFilter(context: Context) {
     private val inputMethodManager =
         context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
 
-    fun isTransient(packageName: String): Boolean =
-        packageName == ownPackage ||
+    /**
+     * [className] — класс окна из события. Свои оверлеи сквозные, а экраны самого
+     * Purpose (Activity) — обычное приложение: уход в Purpose ставит сессию на паузу.
+     */
+    fun isTransient(packageName: String, className: String?): Boolean =
+        (packageName == ownPackage && !isOwnActivity(className)) ||
             packageName in SYSTEM_OVERLAYS ||
             packageName in imePackages()
+
+    private fun isOwnActivity(className: String?): Boolean =
+        className != null && className.startsWith(ownPackage) && className.endsWith("Activity")
 
     /** Клавиатуры: список может меняться (установили новую), поэтому читаем каждый раз. */
     private fun imePackages(): Set<String> =

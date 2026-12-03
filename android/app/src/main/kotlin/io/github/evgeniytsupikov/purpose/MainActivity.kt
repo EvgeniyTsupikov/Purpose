@@ -37,6 +37,11 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(null)
                     }
+                    "openApp" -> {
+                        val pkg = call.argument<String>("packageName")
+                        val reset = call.argument<Boolean>("resetSession") ?: false
+                        result.success(pkg != null && openApp(pkg, reset))
+                    }
                     "getDebugLog" -> result.success(DebugLog.snapshot())
                     "clearDebugLog" -> {
                         DebugLog.clear()
@@ -45,6 +50,15 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    /** Запуск приложения; [reset] — сначала забыть его сессию, чтобы появилось «Зачем?». */
+    private fun openApp(packageName: String, reset: Boolean): Boolean {
+        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return false
+        if (reset) PurposeAccessibilityService.instance?.resetSession(packageName)
+        DebugLog.add("ui", "открыть $packageName (сброс сессии: $reset)")
+        startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        return true
     }
 
     private fun openSettings(intent: Intent) {

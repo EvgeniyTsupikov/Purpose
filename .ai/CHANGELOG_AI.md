@@ -2,6 +2,20 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-03 23:30 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Кнопка «Открыть Instagram» на главном экране (видна, когда служба включена): сбрасывает сессию Instagram и запускает его — окно «Зачем?» появляется гарантированно. Новый метод канала `openApp`. Исправлено: переход в экран самого Purpose (Activity) больше не считается «сквозным» окном — это уход из целевого приложения (пауза); сквозными остаются только оверлеи Purpose (`ForegroundFilter.isTransient` теперь учитывает `className`).
+- **Затронутые файлы:**
+  - `android/.../MainActivity.kt`, `android/.../engine/ForegroundFilter.kt`, `android/.../engine/SessionEngine.kt`, `android/.../service/PurposeAccessibilityService.kt`
+  - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* весь пакет Purpose считался сквозным, поэтому сценарий «Instagram → Purpose → Instagram» не ставил сессию на паузу и не показывал окно.
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 4/4, `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+
+---
+
 ## 2026-12-03 22:52 CET
 
 - **AI-агент и версия:** Claude Code

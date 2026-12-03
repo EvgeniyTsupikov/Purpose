@@ -32,7 +32,7 @@ Flutter-UI нужен только для онбординга, журнала �
 ## Детекция приложения на экране
 
 - Событие `TYPE_WINDOW_STATE_CHANGED`, поле `packageName`.
-- `ForegroundFilter.isTransient()` — окна, которые не означают ухода: свой пакет (наши оверлеи), `com.android.systemui` (шторка, блокировка), `android` (системные диалоги), клавиатуры (`InputMethodManager.enabledInputMethodList`), Samsung Edge-панель.
+- `ForegroundFilter.isTransient()` — окна, которые не означают ухода: свой пакет, кроме Activity (наши оверлеи; экран Purpose — обычный уход), `com.android.systemui` (шторка, блокировка), `android` (системные диалоги), клавиатуры (`InputMethodManager.enabledInputMethodList`), Samsung Edge-панель.
 - Повтор того же пакета игнорируется (внутренние диалоги приложения).
 - Лаунчер / «Недавние» (на Samsung — `com.sec.android.app.launcher`) — обычный «другой пакет», то есть уход.
 

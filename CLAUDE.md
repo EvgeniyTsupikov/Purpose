@@ -23,6 +23,7 @@ Kotlin: `MainActivity.kt`. Dart: `lib/native/purpose_channel.dart`.
 | `getStatus` | — | `{accessibilityEnabled: bool, serviceRunning: bool}` | 1 |
 | `openAccessibilitySettings` | — | `null` | 1 |
 | `openAppInfo` | — | `null` (экран «О приложении» — для «Разрешить ограниченные настройки») | 1 |
+| `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false`, если приложение не установлено. `resetSession` забывает его сессию, чтобы появилось «Зачем?» | 1 |
 | `getDebugLog` | — | `List<String>` — журнал отладки, новые записи первыми | 1 |
 | `clearDebugLog` | — | `null` | 1 |
 

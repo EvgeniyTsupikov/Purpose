@@ -37,6 +37,14 @@ void main() {
     await tester.pumpWidget(PurposeApp(channel: PurposeChannel()));
     await tester.pumpAndSettle();
     expect(find.text('Purpose работает'), findsOneWidget);
+    expect(find.text('Открыть Instagram'), findsOneWidget);
+  });
+
+  testWidgets('без службы кнопки Instagram нет', (tester) async {
+    mockStatus(enabled: false);
+    await tester.pumpWidget(PurposeApp(channel: PurposeChannel()));
+    await tester.pumpAndSettle();
+    expect(find.text('Открыть Instagram'), findsNothing);
   });
 
   testWidgets('открывает журнал отладки', (tester) async {

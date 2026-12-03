@@ -29,6 +29,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
             settings = { PurposeSettings.DEFAULT }, // этап 3: настройки из SharedPreferences
         )
         isRunning = true
+        instance = this
         DebugLog.add("service", "подключена")
     }
 
@@ -36,7 +37,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val packageName = event.packageName?.toString() ?: return
         DebugLog.add("event", "$packageName / ${event.className}")
-        engine?.onWindowChanged(packageName)
+        engine?.onWindowChanged(packageName, event.className?.toString())
     }
 
     override fun onInterrupt() = Unit
@@ -46,6 +47,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
         engine?.release()
         engine = null
         isRunning = false
+        instance = null
         super.onDestroy()
     }
 
@@ -62,7 +64,17 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
             KNOWN_NAMES[packageName] ?: packageName
         }
 
+    /** Сбросить сессию приложения (вызывается из главного потока). */
+    fun resetSession(packageName: String) {
+        engine?.resetSession(packageName)
+    }
+
     companion object {
+        /** Работающая служба в этом процессе; null — не подключена. Только главный поток. */
+        @Volatile
+        var instance: PurposeAccessibilityService? = null
+            private set
+
         /** Служба подключена в этом процессе (для экрана статуса). */
         @Volatile
         var isRunning: Boolean = false

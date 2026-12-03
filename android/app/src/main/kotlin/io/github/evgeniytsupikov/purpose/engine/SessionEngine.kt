@@ -40,8 +40,8 @@ class SessionEngine(
     private val sessions = HashMap<String, Session>()
     private var foreground: String? = null
 
-    fun onWindowChanged(packageName: String) {
-        if (filter.isTransient(packageName)) return
+    fun onWindowChanged(packageName: String, className: String?) {
+        if (filter.isTransient(packageName, className)) return
         if (packageName == foreground) return
         DebugLog.add("engine", "на экране: $packageName (было: $foreground)")
         foreground = packageName
@@ -98,6 +98,13 @@ class SessionEngine(
                     sessions[packageName] = Session(packageName, SKIPPED_INTENT, s.skipMinutes, skipped = true)
                 WhyOverlay.Result.Back -> host.goHome()
             }
+        }
+    }
+
+    /** Забыть сессию приложения: при следующем входе снова «Зачем?» (кнопка проверки во Flutter). */
+    fun resetSession(packageName: String) {
+        if (sessions.remove(packageName) != null) {
+            DebugLog.add("engine", "сессия $packageName сброшена вручную")
         }
     }
 

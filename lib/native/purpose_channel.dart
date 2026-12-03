@@ -38,6 +38,15 @@ class PurposeChannel {
 
   Future<void> openAppInfo() => _channel.invokeMethod<void>('openAppInfo');
 
+  /// Запускает приложение. [resetSession] — сначала забыть его текущую сессию,
+  /// чтобы точно появилось окно «Зачем?». false — приложение не установлено.
+  Future<bool> openApp(String packageName, {bool resetSession = false}) async =>
+      await _channel.invokeMethod<bool>('openApp', {
+        'packageName': packageName,
+        'resetSession': resetSession,
+      }) ??
+      false;
+
   /// Журнал отладки службы (новые записи первыми).
   Future<List<String>> getDebugLog() async =>
       await _channel.invokeListMethod<String>('getDebugLog') ?? const [];

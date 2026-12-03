@@ -14,6 +14,8 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+const _instagramPackage = 'com.instagram.android';
+
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   ServiceStatus? _status;
   String? _error;
@@ -51,6 +53,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _openInstagram() async {
+    final opened = await widget.channel.openApp(
+      _instagramPackage,
+      resetSession: true,
+    );
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Instagram не установлен')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final status = _status;
@@ -83,7 +97,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
             ),
             const SizedBox(height: 16),
-            FilledButton.icon(
+            if (active) ...[
+              FilledButton.icon(
+                onPressed: _openInstagram,
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Открыть Instagram'),
+              ),
+              const SizedBox(height: 8),
+            ],
+            FilledButton.tonalIcon(
               onPressed: widget.channel.openAccessibilitySettings,
               icon: const Icon(Icons.accessibility_new),
               label: const Text('Открыть спец. возможности'),
