@@ -157,6 +157,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 16),
             Text(
+              'Версия ${status?.versionName ?? '…'} '
+              '(сборка ${status?.versionCode ?? '…'}, $buildCommit)',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 4),
+            Text(
               'Purpose видит только то, какое приложение открыто. '
               'Содержимое экранов не читается, данные остаются на телефоне.',
               style: theme.textTheme.bodySmall,

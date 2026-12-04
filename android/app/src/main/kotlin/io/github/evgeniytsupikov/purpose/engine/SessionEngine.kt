@@ -9,13 +9,14 @@ import io.github.evgeniytsupikov.purpose.data.PurposeStore.Event
 import io.github.evgeniytsupikov.purpose.data.PurposeStore.Outcome
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.overlay.CheckOverlay
-import io.github.evgeniytsupikov.purpose.overlay.WhyOverlay
+import io.github.evgeniytsupikov.purpose.entry.EntryScreen
 import java.util.UUID
 
 /**
  * Логика сессий. Получает «на экране теперь пакет X» и решает, что показать.
  *
- * - экран «Вход» («Зачем?») при входе без сессии;
+ * - экран «Вход» («Зачем?») при входе без сессии — нативный Activity (`EntryActivity`),
+ *   открывает его служба через [Host.showEntry], результат приходит в [onEntryResult];
  * - таймер по **активному** времени (пока приложение на экране);
  * - пауза: ушли из приложения — таймер стоит; вернулись за ≤ N мин — продолжается,
  *   иначе сессия закрыта (`left`);
@@ -28,7 +29,6 @@ import java.util.UUID
 class SessionEngine(
     private val host: Host,
     private val filter: ForegroundFilter,
-    private val whyOverlay: WhyOverlay,
     private val checkOverlay: CheckOverlay,
     private val store: PurposeStore,
     private val settings: () -> PurposeSettings,
@@ -42,6 +42,10 @@ class SessionEngine(
     interface Host {
         fun goHome()
         fun appName(packageName: String): String
+        /** Открыть экран «Вход» поверх [packageName]. */
+        fun showEntry(packageName: String, appName: String, minuteOptions: List<Int>, skipEnabled: Boolean)
+        /** Закрыть экран «Вход» без результата. */
+        fun hideEntry()
     }
 
     /** Открытая сессия в одном целевом приложении. */
@@ -74,6 +78,9 @@ class SessionEngine(
     private val sessions = HashMap<String, Session>()
     private var foreground: String? = null
 
+    /** Для какого приложения открыт экран «Вход»; null — закрыт. */
+    private var entryFor: String? = null
+
     fun onWindowChanged(packageName: String, className: String?) {
         if (filter.isTransient(packageName, className)) return
         if (packageName == foreground) return
@@ -96,7 +103,10 @@ class SessionEngine(
             }
         }
 
-        if (whyOverlay.shownFor != null && whyOverlay.shownFor != packageName) whyOverlay.hide()
+        if (entryFor != null && entryFor != packageName) {
+            entryFor = null
+            host.hideEntry()
+        }
         if (checkOverlay.shownFor != null && checkOverlay.shownFor != packageName) checkOverlay.hide()
 
         if (!s.enabled || packageName !in s.trackedPackages) return
@@ -160,27 +170,33 @@ class SessionEngine(
     // --- Экран «Вход» ---
 
     private fun showWhy(packageName: String, s: PurposeSettings) {
+        if (entryFor == packageName) return
         val appName = host.appName(packageName)
         store.addEvent(Event.WHY_SHOWN, wallClock(), packageName, appName)
-        whyOverlay.show(
-            packageName = packageName,
-            appName = appName,
-            minuteOptions = s.entryMinutes,
-            skipEnabled = s.skipEnabled,
-        ) { result ->
-            whyOverlay.hide()
-            DebugLog.add("engine", "«Вход» → ${result::class.simpleName}")
-            when (result) {
-                is WhyOverlay.Result.Start ->
-                    startSession(packageName, appName, result.intent, result.minutes, Event.SESSION_STARTED)
-                WhyOverlay.Result.Skip ->
-                    startSession(packageName, appName, SKIPPED_INTENT, s.skipMinutes, Event.SESSION_SKIPPED)
-                WhyOverlay.Result.Test ->
-                    startSession(packageName, appName, TEST_INTENT, 0, Event.SESSION_TEST)
-                WhyOverlay.Result.Back -> {
-                    store.addEvent(Event.WHY_BACK, wallClock(), packageName, appName)
-                    host.goHome()
-                }
+        entryFor = packageName
+        host.showEntry(packageName, appName, s.entryMinutes, s.skipEnabled)
+    }
+
+    /** Ответ с экрана «Вход». Устаревший (пользователь уже ушёл) — игнорируем. */
+    fun onEntryResult(packageName: String, result: EntryScreen.Result) {
+        if (entryFor != packageName) {
+            DebugLog.add("engine", "«Вход» → ${result::class.simpleName}: устарел, пропущено")
+            return
+        }
+        entryFor = null
+        val s = settings()
+        val appName = host.appName(packageName)
+        DebugLog.add("engine", "«Вход» → ${result::class.simpleName}")
+        when (result) {
+            is EntryScreen.Result.Start ->
+                startSession(packageName, appName, result.intent, result.minutes, Event.SESSION_STARTED)
+            EntryScreen.Result.Skip ->
+                startSession(packageName, appName, SKIPPED_INTENT, s.skipMinutes, Event.SESSION_SKIPPED)
+            EntryScreen.Result.Test ->
+                startSession(packageName, appName, TEST_INTENT, 0, Event.SESSION_TEST)
+            EntryScreen.Result.Back -> {
+                store.addEvent(Event.WHY_BACK, wallClock(), packageName, appName)
+                host.goHome()
             }
         }
     }
@@ -277,7 +293,8 @@ class SessionEngine(
     /** Служба отключается: убрать окна, закрыть открытые сессии. */
     fun release() {
         handler.removeCallbacks(checkRunnable)
-        whyOverlay.hide()
+        if (entryFor != null) host.hideEntry()
+        entryFor = null
         checkOverlay.hide()
         val now = clock()
         for (session in sessions.values) {

@@ -10,9 +10,10 @@ import io.github.evgeniytsupikov.purpose.data.PurposeSettings
 import io.github.evgeniytsupikov.purpose.data.PurposeStore
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.engine.ForegroundFilter
+import io.github.evgeniytsupikov.purpose.entry.EntryActivity
+import io.github.evgeniytsupikov.purpose.entry.EntryScreen
 import io.github.evgeniytsupikov.purpose.engine.SessionEngine
 import io.github.evgeniytsupikov.purpose.overlay.CheckOverlay
-import io.github.evgeniytsupikov.purpose.overlay.WhyOverlay
 
 /**
  * Служба спец. возможностей: узнаёт, какое приложение на экране,
@@ -33,8 +34,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
         )
         engine = SessionEngine(
             host = this,
-            filter = ForegroundFilter(this),
-            whyOverlay = WhyOverlay(this),
+            filter = ForegroundFilter(this, EntryActivity::class.java.name),
             checkOverlay = CheckOverlay(this),
             store = store,
             settings = { PurposeSettings.DEFAULT }, // этап 3: настройки из SharedPreferences
@@ -61,6 +61,20 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
         isRunning = false
         instance = null
         super.onDestroy()
+    }
+
+    override fun showEntry(packageName: String, appName: String, minuteOptions: List<Int>, skipEnabled: Boolean) {
+        DebugLog.add("service", "открыть «Вход» для $packageName")
+        EntryActivity.open(this, packageName, appName, minuteOptions, skipEnabled)
+    }
+
+    override fun hideEntry() {
+        EntryActivity.close()
+    }
+
+    /** Ответ с экрана «Вход» (вызывает [EntryActivity], главный поток). */
+    fun onEntryResult(packageName: String, result: EntryScreen.Result) {
+        engine?.onEntryResult(packageName, result)
     }
 
     override fun goHome() {

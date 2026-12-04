@@ -2,11 +2,13 @@ import 'package:flutter/services.dart';
 
 import '../models/journal.dart';
 
-/// Состояние нативной службы.
+/// Состояние нативной службы и версия приложения.
 class ServiceStatus {
   const ServiceStatus({
     required this.accessibilityEnabled,
     required this.serviceRunning,
+    this.versionName = '?',
+    this.versionCode = 0,
   });
 
   /// Служба включена в настройках спец. возможностей.
@@ -15,11 +17,23 @@ class ServiceStatus {
   /// Служба подключена и работает в процессе приложения.
   final bool serviceRunning;
 
+  /// Версия (`version` из pubspec.yaml) и номер сборки (в CI — номер запуска).
+  final String versionName;
+  final int versionCode;
+
   factory ServiceStatus.fromMap(Map<Object?, Object?> map) => ServiceStatus(
     accessibilityEnabled: map['accessibilityEnabled'] == true,
     serviceRunning: map['serviceRunning'] == true,
+    versionName: map['versionName'] as String? ?? '?',
+    versionCode: (map['versionCode'] as num? ?? 0).toInt(),
   );
 }
+
+/// Коммит, из которого собран APK (CI передаёт `--dart-define=PURPOSE_COMMIT=…`).
+const buildCommit = String.fromEnvironment(
+  'PURPOSE_COMMIT',
+  defaultValue: 'local',
+);
 
 /// Единственная точка связи Flutter → Kotlin. Методы описаны в CLAUDE.md.
 class PurposeChannel {

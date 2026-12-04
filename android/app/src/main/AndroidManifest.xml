@@ -27,6 +27,18 @@
             </intent-filter>
         </activity>
 
+        <!-- Экран «Вход» («Зачем?»): нативный, без Flutter. Отдельная задача поверх
+             целевого приложения, не виден в «Недавних». -->
+        <activity
+            android:name=".entry.EntryActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="io.github.evgeniytsupikov.purpose.entry"
+            android:launchMode="singleTask"
+            android:theme="@style/EntryTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|density|uiMode|fontScale"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
         <!-- Ядро Purpose: детекция целевых приложений и нативные оверлеи.
              Работает без запущенного Flutter-UI. -->
         <service

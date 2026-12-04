@@ -22,7 +22,7 @@ Purpose — приложение линейки вместе с **EvgeniyTsupiko
 
 - Только Android. UI (онбординг, журнал, настройки) — Flutter.
 - Детекция приложений — нативный Kotlin `AccessibilityService`.
-- Окна «Зачем?» и «Still on task?» — нативные оверлеи Kotlin (`WindowManager`, `TYPE_ACCESSIBILITY_OVERLAY`). **Никаких Flutter-пакетов для оверлеев**: окна обязаны работать без запущенного Flutter-UI.
+- Экран «Проверка» («Still on task?») — нативный оверлей Kotlin (`WindowManager`, `TYPE_ACCESSIBILITY_OVERLAY`). Экран «Вход» («Зачем?») — нативный Activity (`entry/EntryActivity.kt`), который открывает служба: в оверлее на S23 Ultra не работала клавиатура, решение владельца от 2026-12-04. **Никаких Flutter-пакетов для оверлеев и Flutter в этих экранах**: они обязаны работать без запущенного Flutter-UI.
 - Таймеры сессий, пауза и игнорирование — в нативной службе.
 - Выход на рабочий стол — `performGlobalAction(GLOBAL_ACTION_HOME)`.
 - Данные только локально. **Владелец данных — Kotlin**; Flutter обращается к ним только через `MethodChannel` и никогда не открывает файл БД напрямую.
@@ -44,6 +44,7 @@ Purpose — приложение линейки вместе с **EvgeniyTsupiko
 
 - `flutter analyze` — без замечаний; `flutter test` — все тесты зелёные.
 - Kotlin: `tool/kotlin_check.sh` — компиляция без Android SDK (в облачной среде AI dl.google.com закрыт, `flutter build apk` локально не работает). Предупреждения считаются ошибками.
+- Версия на главном экране: `version` из `pubspec.yaml`, номер сборки = номер запуска CI (`--build-number`), коммит (`--dart-define=PURPOSE_COMMIT`). Владелец называет сборку по этой строке.
 - Полная сборка APK — CI (`.github/workflows/ci.yml`). Пуш в `main` или `claude/**` пересоздаёт пре-релиз `dev` с файлом `purpose-dev.apk`; постоянная ссылка для владельца: https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk. Тег `dev` двигается CI — не использовать его для настоящих релизов.
 - Если на телефоне что-то не так — попросить владельца открыть «Журнал отладки» (кнопка на главном экране), нажать «Копировать» и прислать журнал.
 - Поведение служб и оверлеев проверяет владелец на телефоне (Samsung Galaxy S23 Ultra). После каждого этапа — короткая инструкция: как собрать, поставить, что проверить.
@@ -73,7 +74,8 @@ Purpose — приложение линейки вместе с **EvgeniyTsupiko
   - `MainActivity.kt` — обработчик `MethodChannel`;
   - `service/PurposeAccessibilityService.kt` — служба спец. возможностей;
   - `engine/SessionEngine.kt` — логика сессий; `engine/ForegroundFilter.kt` — какие окна игнорировать;
-  - `overlay/` — нативные окна («Зачем?», общие стили);
+  - `entry/` — экран «Вход» (`EntryActivity` + вёрстка `EntryScreen`);
+  - `overlay/` — оверлей «Проверка» (`CheckOverlay`) и общие стили/корневой контейнер (`OverlayUi`, `OverlayRoot`);
   - `data/PurposeSettings.kt` — настройки; `data/PurposeStore.kt` — SQLite `purpose.db`: журнал сессий и лента событий;
   - `debug/DebugLog.kt` — журнал отладки в памяти (экран «Отладка» во Flutter). Пишем события и решения, но не тексты задач.
 - `android/app/src/main/res/xml/accessibility_service_config.xml` — конфигурация службы.

@@ -14,7 +14,11 @@ import io.github.evgeniytsupikov.purpose.debug.DebugLog
  * Без этого фильтра панель записи экрана выглядела бы как уход из Instagram:
  * экран «Вход» пересоздавался (мигание, пропадала клавиатура) — S23 Ultra, 2026-12-04.
  */
-class ForegroundFilter(context: Context) {
+class ForegroundFilter(
+    context: Context,
+    /** Activity экрана «Вход»: открывается поверх целевого приложения — не уход из него. */
+    private val entryActivityClass: String,
+) {
 
     private val ownPackage = context.packageName
     private val packageManager = context.packageManager
@@ -33,6 +37,7 @@ class ForegroundFilter(context: Context) {
      * или любое окно рабочего стола / «Недавних».
      */
     fun isTransient(packageName: String, className: String?): Boolean = when {
+        packageName == ownPackage && className == entryActivityClass -> true
         packageName in SYSTEM_OVERLAYS || packageName in imePackages() -> true
         packageName in launcherPackages() -> false
         else -> !isActivity(packageName, className)

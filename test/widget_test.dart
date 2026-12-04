@@ -11,7 +11,12 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           if (call.method == 'getStatus') {
-            return {'accessibilityEnabled': enabled, 'serviceRunning': enabled};
+            return {
+              'accessibilityEnabled': enabled,
+              'serviceRunning': enabled,
+              'versionName': '0.1.0',
+              'versionCode': 42,
+            };
           }
           if (call.method == 'getSessions') {
             return [
@@ -68,6 +73,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Purpose работает'), findsOneWidget);
     expect(find.text('Открыть Instagram'), findsOneWidget);
+    final version = find.text('Версия 0.1.0 (сборка 42, local)');
+    await tester.scrollUntilVisible(version, 200);
+    expect(version, findsOneWidget);
   });
 
   testWidgets('без службы кнопки Instagram нет', (tester) async {

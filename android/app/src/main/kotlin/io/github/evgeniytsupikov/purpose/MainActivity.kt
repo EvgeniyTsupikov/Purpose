@@ -2,6 +2,7 @@ package io.github.evgeniytsupikov.purpose
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -25,6 +26,8 @@ class MainActivity : FlutterActivity() {
                         mapOf(
                             "accessibilityEnabled" to PurposeAccessibilityService.isEnabledInSettings(this),
                             "serviceRunning" to PurposeAccessibilityService.isRunning,
+                            "versionName" to versionName(),
+                            "versionCode" to versionCode(),
                         ),
                     )
                     "openAccessibilitySettings" -> {
@@ -67,6 +70,15 @@ class MainActivity : FlutterActivity() {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         return true
     }
+
+    @Suppress("DEPRECATION")
+    private fun packageInfo() = packageManager.getPackageInfo(packageName, 0)
+
+    private fun versionName(): String = packageInfo().versionName ?: "?"
+
+    @Suppress("DEPRECATION")
+    private fun versionCode(): Long =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) packageInfo().longVersionCode else packageInfo().versionCode.toLong()
 
     private fun openSettings(intent: Intent) {
         startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

@@ -18,6 +18,8 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.widget.FrameLayout
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import android.widget.TextView
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
 
@@ -114,7 +116,7 @@ internal object OverlayUi {
 
     /**
      * Стиль «пилюли». [enabled] = false — только вид: кнопка остаётся нажимаемой,
-     * чтобы по тапу объяснить, чего не хватает (см. «Начать» в WhyOverlay).
+     * чтобы по тапу объяснить, чего не хватает (см. «Начать» в EntryScreen).
      */
     fun setPillStyle(view: TextView, filled: Boolean, enabled: Boolean) {
         val context = view.context
@@ -182,8 +184,19 @@ internal object OverlayUi {
 internal class OverlayRoot(
     context: Context,
     private val name: String,
-    private val onBack: () -> Unit,
+    backHandler: () -> Unit,
 ) : FrameLayout(context) {
+
+    /** «Назад» может прийти и клавишей, и через OnBackInvokedCallback — срабатываем один раз. */
+    private var lastBackAt = 0L
+    private val onBack: () -> Unit = {
+        val now = android.os.SystemClock.uptimeMillis()
+        if (now - lastBackAt > 500) {
+            lastBackAt = now
+            DebugLog.add("overlay", "$name: «Назад»")
+            backHandler()
+        }
+    }
 
     init {
         setBackgroundColor(OverlayUi.BACKGROUND)
@@ -226,16 +239,32 @@ internal class OverlayRoot(
         return insets
     }
 
+    /** «Назад» на Android 13+ (жест и кнопка при включённом predictive back). */
+    private val backCallback: Any? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) OnBackInvokedCallback { onBack() } else null
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // Окно в фокусе управляет системными панелями: явно просим их показать,
-            // иначе на Samsung панель навигации может пропасть.
+            // Окно в фокусе управляет системными панелями: явно просим их показать.
             windowInsetsController?.let {
                 it.systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
                 it.show(WindowInsets.Type.systemBars())
             }
         }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            findOnBackInvokedDispatcher()?.registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_OVERLAY,
+                backCallback as OnBackInvokedCallback,
+            )
+        }
         requestApplyInsets()
+    }
+
+    override fun onDetachedFromWindow() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            findOnBackInvokedDispatcher()?.unregisterOnBackInvokedCallback(backCallback as OnBackInvokedCallback)
+        }
+        super.onDetachedFromWindow()
     }
 }

@@ -63,7 +63,9 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
 
-      - run: flutter build apk --release
+      # Номер сборки = номер запуска CI (растёт → обновление ставится поверх),
+      # коммит виден на главном экране приложения.
+      - run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=PURPOSE_COMMIT=${GITHUB_SHA::7}
 
       - name: Переименовать APK
         run: |

@@ -1,4 +1,4 @@
-package io.github.evgeniytsupikov.purpose.overlay
+package io.github.evgeniytsupikov.purpose.entry
 
 import android.content.Context
 import android.text.Editable
@@ -7,19 +7,20 @@ import android.text.TextWatcher
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
-import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import io.github.evgeniytsupikov.purpose.debug.DebugLog
+import io.github.evgeniytsupikov.purpose.overlay.OverlayRoot
+import io.github.evgeniytsupikov.purpose.overlay.OverlayUi
 
 /**
- * Экран «Вход» (заголовок «Зачем?», ТЗ 4.1): задача + время перед входом в целевое приложение.
- * Нативное окно TYPE_ACCESSIBILITY_OVERLAY — работает без Flutter.
+ * Содержимое экрана «Вход» (заголовок «Зачем?», ТЗ 4.1): задача + время.
+ * Показывается в [EntryActivity]; вёрстка — кодом, общие стили — [OverlayUi].
  */
-class WhyOverlay(private val context: Context) {
+object EntryScreen {
 
     /** Что выбрал пользователь. */
     sealed interface Result {
@@ -31,25 +32,13 @@ class WhyOverlay(private val context: Context) {
         data object Back : Result
     }
 
-    private val windowManager = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
-    private var root: View? = null
-
-    /** Пакет приложения, над которым сейчас показано окно; null — окно скрыто. */
-    var shownFor: String? = null
-        private set
-
-    val isShowing: Boolean get() = root != null
-
-    fun show(
-        packageName: String,
+    fun build(
+        context: Context,
         appName: String,
         minuteOptions: List<Int>,
         skipEnabled: Boolean,
         onResult: (Result) -> Unit,
-    ) {
-        if (shownFor == packageName) return
-        hide()
-
+    ): View {
         var selectedMinutes: Int? = null
         val ctx = context
 
@@ -67,7 +56,7 @@ class WhyOverlay(private val context: Context) {
             val p = OverlayUi.dp(ctx, 16)
             setPadding(p, p, p, p)
             setOnFocusChangeListener { _, hasFocus ->
-                DebugLog.add("why", "поле ввода: фокус = $hasFocus")
+                DebugLog.add("entry", "поле ввода: фокус = $hasFocus")
                 if (hasFocus) showKeyboard(this)
             }
         }
@@ -173,40 +162,23 @@ class WhyOverlay(private val context: Context) {
             isFillViewport = true
             addView(content)
         }
-        val overlayRoot = OverlayRoot(ctx, "Вход") { onResult(Result.Back) }.apply {
+        return OverlayRoot(ctx, "Вход") { onResult(Result.Back) }.apply {
             addView(scroll)
         }
 
-        windowManager.addView(overlayRoot, OverlayUi.fullScreenParams(context))
-        root = overlayRoot
-        shownFor = packageName
-        DebugLog.add("why", "показано над $packageName")
-    }
-
-    fun hide() {
-        val view = root ?: return
-        hideKeyboard(view)
-        try {
-            windowManager.removeViewImmediate(view)
-        } catch (_: IllegalArgumentException) {
-            // Окно уже удалено системой.
-        }
-        DebugLog.add("why", "скрыто (было над $shownFor)")
-        root = null
-        shownFor = null
     }
 
     /** Показ после того, как окно получило фокус, — иначе запрос теряется. */
     private fun showKeyboard(view: View) {
         view.post {
-            val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+            val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             val shown = imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
-            DebugLog.add("why", "запрос клавиатуры: принят = $shown")
+            DebugLog.add("entry", "запрос клавиатуры: принят = $shown")
         }
     }
 
     private fun hideKeyboard(view: View) {
-        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         imm.hideSoftInputFromWindow(view.windowToken, 0)
     }
 

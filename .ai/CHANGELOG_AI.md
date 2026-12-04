@@ -2,6 +2,21 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-04 04:10 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** Экран «Вход» переведён с оверлея на нативный Activity (`entry/EntryActivity.kt`, вёрстка `entry/EntryScreen.kt` из бывшего `overlay/WhyOverlay.kt`) — решение владельца, т.к. в `TYPE_ACCESSIBILITY_OVERLAY` клавиатура не держалась. `SessionEngine` открывает его через `Host.showEntry`, результат — `onEntryResult`; `ForegroundFilter` считает его сквозным. `OverlayRoot` ловит «Назад» и через `OnBackInvokedCallback` (Android 13+/16). Номер версии на главном экране: `getStatus` отдаёт `versionName`/`versionCode`, CI собирает с `--build-number=run_number` и `--dart-define=PURPOSE_COMMIT`.
+- **Затронутые файлы:**
+  - `android/.../entry/EntryActivity.kt`, `android/.../entry/EntryScreen.kt` (новые), `android/.../overlay/WhyOverlay.kt` (удалён), `android/.../overlay/OverlayUi.kt`, `android/.../engine/SessionEngine.kt`, `android/.../engine/ForegroundFilter.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/.../MainActivity.kt`
+  - `android/app/src/main/AndroidManifest.xml`, `res/values/styles.xml`, `res/values/colors.xml` (новый)
+  - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`, `.github/workflows/ci.yml`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* ввод текста на «Входе» не работал и после фильтра сквозных окон.
+  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 7/7, `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+
+---
+
 ## 2026-12-04 00:55 CET
 
 - **AI-агент и версия:** Claude Code
