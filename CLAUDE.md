@@ -1,50 +1,50 @@
-# Purpose — памятка для Claude
+# Purpose — memo for Claude
 
-**Сначала прочитай `.ai/CONTEXT.md`** — там правила работы, журнал (`.ai/CHANGELOG_AI.md`) и устройство проекта (`.ai/ARCHITECTURE.md`). ТЗ — `PURPOSE_SPEC.md`, этапы — `.ai/ROADMAP.md`.
+**First read `.ai/CONTEXT.md`** — working rules, the change log (`.ai/CHANGELOG_AI.md`) and how the project works (`.ai/ARCHITECTURE.md`). **Before touching code, check `STRUCTURE.md`** — where every file lives and where new code goes; keep it up to date. Spec — `PURPOSE_SPEC.md`, stages — `.ai/ROADMAP.md`.
 
-## Архитектура в двух строках
+## Architecture in two lines
 
-Flutter — только UI (онбординг, журнал, настройки). Служба спец. возможностей, таймеры и экраны «Вход» / «Проверка» — нативный Kotlin, работают без Flutter: «Проверка» — оверлей `TYPE_ACCESSIBILITY_OVERLAY`, «Вход» — нативный Activity (`EntryActivity`; по решению владельца 2026-12-04: в оверлее не работала клавиатура). Flutter-пакеты для оверлеев не используются.
+Flutter is UI only (onboarding, journal, settings). The accessibility service, timers and the Entry / Check screens are native Kotlin and work without Flutter: the Check screen is a `TYPE_ACCESSIBILITY_OVERLAY` window, the Entry screen is a native Activity (`EntryActivity`; owner's decision 2026-12-04: the keyboard did not work in an overlay). No Flutter overlay packages.
 
-## Словарь (как называем экраны)
+## Glossary (screen names)
 
-| Название | Что это | Заголовок на экране | Код |
+| Name in code / docs | Name with the owner (Russian) | Title on screen | Code |
 |---|---|---|---|
-| **«Вход»** | экран при открытии отслеживаемого приложения: задача и время | «Зачем?» | `entry/EntryActivity.kt`, `entry/EntryScreen.kt` |
-| **«Проверка»** | окно, когда время сессии вышло | «Still on task?» | `overlay/CheckOverlay.kt` |
-| **«Тест (5 секунд)»** | кнопка на «Входе»: сессия без задачи, «Проверка» через 5 с (и повтор после игнорирования — тоже 5 с) | — | `SessionEngine.TEST_MS` |
+| **Entry screen** — shown when a tracked app opens: task and time | **«Вход»** | «Зачем?» | `entry/` |
+| **Check screen** — shown when the session time is up | **«Проверка»** | «Still on task?» | `check/` |
+| **Test button** — on the Entry screen: session without a task, Check screen after 5 s (and 5 s again after ignoring) | **«Тест (5 секунд)»** | — | `SessionEngine.TEST_MS` |
 
-## Хранение данных (выбранный способ)
+## Data storage (chosen approach)
 
-**Kotlin — единственный владелец данных; Flutter обращается к ним только через `MethodChannel`.**
+**Kotlin is the only owner of the data; Flutter reaches it only through the `MethodChannel`.**
 
-- Сессии — SQLite (`SQLiteOpenHelper`, без Room), файл `purpose.db` в каталоге приложения. Пишет служба.
-- Настройки — нативные `SharedPreferences`; служба читает их при каждом событии, поэтому изменения из Flutter применяются сразу.
-- Flutter не открывает файл БД и не использует sqflite/drift/shared_preferences для данных Purpose.
+- Sessions — SQLite (`SQLiteOpenHelper`, no Room), file `purpose.db` in the app directory (`core/db/PurposeDatabase.kt`). The service writes.
+- Settings — native `SharedPreferences`; the service reads them on every event, so changes from Flutter apply at once (stage 3).
+- Flutter never opens the database file and does not use sqflite/drift/shared_preferences for Purpose data.
 
 ## MethodChannel `io.github.evgeniytsupikov.purpose/native`
 
-Kotlin: `MainActivity.kt`. Dart: `lib/native/purpose_channel.dart`.
+Kotlin: `channel/` (one file per method group). Dart: `lib/core/native/purpose_channel.dart` + the feature's `*_api.dart`.
 
-| Метод | Аргументы | Ответ | С этапа |
-|---|---|---|---|
-| `getStatus` | — | `{accessibilityEnabled: bool, serviceRunning: bool, versionName: String, versionCode: int}` | 1 |
-| `openAccessibilitySettings` | — | `null` | 1 |
-| `openAppInfo` | — | `null` (экран «О приложении» — для «Разрешить ограниченные настройки») | 1 |
-| `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false`, если приложение не установлено. `resetSession` забывает его сессию, чтобы появилось «Зачем?» | 1 |
-| `getSessions` | `{limit: int}` (по умолчанию 200) | `List<Map>` — сессии, новые первыми; поля как в ТЗ, раздел 6 (`startedAt`/`endedAt` — epoch ms, `outcome` = null, пока идёт) | 2 |
-| `getEvents` | `{limit: int}` (по умолчанию 500) | `List<Map>` — лента: `{at, type, appPackage, appName, sessionId, details}`, новые первыми; типы — `PurposeStore.Event` | 2 |
-| `getDebugLog` | — | `List<String>` — журнал отладки, новые записи первыми | 1 |
-| `clearDebugLog` | — | `null` | 1 |
+| Method | Arguments | Answer | Since stage | Kotlin group / Dart API |
+|---|---|---|---|---|
+| `getStatus` | — | `{accessibilityEnabled: bool, serviceRunning: bool, versionName: String, versionCode: int}` | 1 | `AppMethods` / `HomeApi` |
+| `openAccessibilitySettings` | — | `null` | 1 | `AppMethods` / `HomeApi` |
+| `openAppInfo` | — | `null` (App info screen — for "Allow restricted settings") | 1 | `AppMethods` / `HomeApi` |
+| `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false` if the app is not installed. `resetSession` forgets its session so the Entry screen appears | 1 | `AppMethods` / `HomeApi` |
+| `getSessions` | `{limit: int}` (default 200) | `List<Map>` — sessions, newest first; fields as in the spec, section 6 (`startedAt`/`endedAt` — epoch ms, `outcome` = null while running) | 2 | `JournalMethods` / `JournalApi` |
+| `getEvents` | `{limit: int}` (default 500) | `List<Map>` — feed: `{at, type, appPackage, appName, sessionId, details}`, newest first; types — `journal/EventType.kt` | 2 | `JournalMethods` / `JournalApi` |
+| `getDebugLog` | — | `List<String>` — debug log, newest first | 1 | `DebugMethods` / `DebugLogApi` |
+| `clearDebugLog` | — | `null` | 1 | `DebugMethods` / `DebugLogApi` |
 
-Новый метод — сразу добавить в эту таблицу.
+Add every new method to this table right away.
 
-## Команды
+## Commands
 
 ```bash
 flutter pub get
-flutter analyze            # без замечаний
+flutter analyze            # no issues
 flutter test
-tool/kotlin_check.sh       # компиляция Kotlin без Android SDK (облачная среда)
-flutter build apk --release   # нужен Android SDK; иначе — CI, артефакт purpose-apk
+tool/kotlin_check.sh       # compile Kotlin + run Kotlin unit tests without the Android SDK (cloud sessions)
+flutter build apk --release   # needs the Android SDK; otherwise CI, artifact purpose-apk
 ```

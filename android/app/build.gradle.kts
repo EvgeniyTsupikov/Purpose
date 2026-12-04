@@ -6,8 +6,8 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
-// Подпись: android/key.properties (локально) или тот же файл, который CI пишет
-// из GitHub Secrets. Без него сборки подписываются debug-ключом.
+// Signing: android/key.properties (locally) or the same file CI writes from
+// GitHub Secrets. Without it builds are signed with the debug key.
 val keystoreProperties = Properties()
 val keystorePropertiesFile = rootProject.file("key.properties")
 if (keystorePropertiesFile.exists()) {
@@ -25,7 +25,7 @@ android {
     }
 
     defaultConfig {
-        // Постоянный идентификатор: не менять, иначе обновления перестанут ставиться поверх.
+        // Permanent id: never change it, or updates will stop installing over the old app.
         applicationId = "io.github.evgeniytsupikov.purpose"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
@@ -69,4 +69,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Unit tests of the pure-Kotlin session logic (android/app/src/test).
+    testImplementation("junit:junit:4.13.2")
 }

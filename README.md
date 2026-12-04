@@ -1,37 +1,46 @@
 # Purpose
 
-> Открывай приложения с целью, а не по привычке.
+> Open apps with a purpose, not out of habit.
 
-Android-приложение: перед входом в отвлекающее приложение (Instagram, YouTube) спрашивает «Зачем?» и на сколько минут, а когда время выходит — показывает «Still on task?» с твоей же формулировкой. Выйти — одно нажатие, продолжить — решение.
+An Android app: before you enter a distracting app (Instagram, YouTube) it asks «Зачем?» ("Why?") and for how many minutes; when the time is up it shows «Still on task?» with your own words. Leaving takes one tap; continuing is a decision.
 
-Линейка вместе с [Captain's Journal](https://github.com/EvgeniyTsupikov/CapitansJournal).
+Part of one product line with [Captain's Journal](https://github.com/EvgeniyTsupikov/CapitansJournal).
 
-- ТЗ: [`PURPOSE_SPEC.md`](PURPOSE_SPEC.md)
-- Этапы: [`.ai/ROADMAP.md`](.ai/ROADMAP.md)
-- Устройство: [`.ai/ARCHITECTURE.md`](.ai/ARCHITECTURE.md)
+- Spec: [`PURPOSE_SPEC.md`](PURPOSE_SPEC.md)
+- Project structure: [`STRUCTURE.md`](STRUCTURE.md)
+- How it works: [`.ai/ARCHITECTURE.md`](.ai/ARCHITECTURE.md)
+- Stages: [`.ai/ROADMAP.md`](.ai/ROADMAP.md)
 
-## Сборка
+## Build
 
 Flutter (stable, 3.50+), JDK 17, Android SDK.
 
 ```bash
 flutter pub get
-flutter run --release        # телефон по USB
-# или
+flutter run --release        # phone over USB
+# or
 flutter build apk --release  # build/app/outputs/flutter-apk/app-release.apk
 ```
 
-Без локального SDK — готовый APK последней сборки (пре-релиз `dev`, обновляется при каждом пуше в `main` и `claude/**`):
+Without a local SDK — the ready APK of the latest build (the `dev` pre-release, updated on every push to `main` and `claude/**`):
 
 **[purpose-dev.apk](https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk)**
 
-Также APK есть в GitHub Actions: вкладка **Actions** → запуск → **Artifacts** → `purpose-apk` (zip).
+The APK is also in GitHub Actions: **Actions** → run → **Artifacts** → `purpose-apk` (zip).
 
-## Первый запуск
+## Tests
 
-0. Если при установке Play Защита пишет «App blocked to protect your device»: Play Маркет → аватарка → Play Защита → ⚙ → выключить «Проверять приложения с помощью Play Защиты», установить APK, включить обратно. Или ставить через `adb install`.
+```bash
+flutter analyze
+flutter test                 # Flutter UI
+tool/kotlin_check.sh         # Kotlin: compile + unit tests of the session logic, no Android SDK needed
+```
 
-1. Открыть Purpose → «Открыть спец. возможности» → «Установленные приложения» → Purpose → включить.
-2. Если переключатель недоступен («Ограниченный параметр»): «О приложении» → ⋮ → «Разрешить ограниченные настройки», затем повторить шаг 1.
+## First run
 
-Данные хранятся только на телефоне. Purpose видит лишь то, какое приложение открыто, содержимое экранов не читается.
+0. If Play Protect says "App blocked to protect your device" during installation: Play Store → avatar → Play Protect → ⚙ → turn off "Scan apps with Play Protect", install the APK, turn it back on. Or install with `adb install`.
+
+1. Open Purpose → «Открыть спец. возможности» → Installed apps → Purpose → turn on.
+2. If the switch is unavailable ("Restricted setting"): App info → ⋮ → "Allow restricted settings", then repeat step 1.
+
+Data stays on the phone. Purpose only sees which app is open; screen content is never read.

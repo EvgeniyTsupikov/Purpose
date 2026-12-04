@@ -1,42 +1,48 @@
-# Этапы MVP
+# MVP stages
 
-Статус: `[x]` готово, `[~]` в работе / ждёт проверки на телефоне, `[ ]` не начато.
+Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not started.
 
-## Этап 1 — служба и «Зачем?» `[~]`
+## Stage 1 — service and the Entry screen `[~]`
 
-- [x] Каркас Flutter + Kotlin, `applicationId = io.github.evgeniytsupikov.purpose`.
-- [x] `PurposeAccessibilityService`, фильтр сквозных окон.
-- [x] Нативный оверлей «Зачем?»: задача, 5/15/30 мин, «Начать», «Пропустить», «Назад» → HOME.
-- [x] Настройки захардкожены (`PurposeSettings.DEFAULT`, только Instagram).
-- [x] Пауза N = 5 мин (чтобы окно не появлялось на каждом возврате).
-- [x] Flutter: экран статуса службы, переход в спец. возможности и «О приложении».
-- [x] CI: анализ, тесты, APK в артефактах.
-- [ ] Проверено владельцем на S23 Ultra.
+- [x] Flutter + Kotlin skeleton, `applicationId = io.github.evgeniytsupikov.purpose`.
+- [x] `PurposeAccessibilityService`, pass-through window filter.
+- [x] Entry screen («Зачем?»): task, 5/15/30 min, Start, Skip, Back → HOME. Native Activity since 2026-12-04.
+- [x] Settings hardcoded (`PurposeSettings.DEFAULT`, Instagram only).
+- [x] Pause N = 5 min (so the screen does not appear on every return).
+- [x] Flutter: service status screen, links to accessibility settings and App info.
+- [x] CI: analysis, tests, APK in artifacts and the `dev` pre-release.
+- [x] Checked by the owner on the S23 Ultra (input on the Entry screen works, build 19).
 
-## Этап 2 — таймер, пауза, «Still on task?», игнорирование `[ ]`
+## Stage 2 — timer, pause, Check screen, ignoring `[~]`
 
-- [x] Таймер активного времени, планирование «Проверки».
-- [x] Экран «Проверка» («Still on task?»): Сделал / Залип / Нужно ещё (+1 / +5).
-- [x] Игнорирование: повтор через M, после K — `kicked`.
-- [x] Кнопка «Тест (5 секунд)» на «Входе».
-- [ ] Экран погас = уход из приложения.
-- [x] SQLite: запись сессий (раздел 6 ТЗ) и ленты событий (`PurposeStore`); незакрытые после перезапуска — `left`.
-- [ ] Восстановление активной сессии после перезапуска службы (вместо закрытия).
-- [ ] YouTube в списке по умолчанию.
+- [x] Active-time timer, scheduling the Check screen.
+- [x] Check screen («Still on task?»): Done / Distracted / Need more (+1 / +5).
+- [x] Ignoring: repeat after M, after K — `kicked`.
+- [x] Test button («Тест (5 секунд)») on the Entry screen.
+- [ ] Screen off = leaving the app.
+- [x] SQLite: session journal (spec, section 6) and event feed; sessions left open after a restart — `left`.
+- [ ] Restore the active session after a service restart (instead of closing it).
+- [ ] YouTube in the default list.
 
-## Этап 3 — журнал и настройки `[ ]`
+## Refactoring (2026-12-04, owner's request)
 
-- [ ] Настройки в SharedPreferences + методы канала; применяются сразу.
-- [ ] Выбор отслеживаемых приложений из установленных.
-- [x] Экран «Журнал»: вкладки «Сессии» и «События» (сделан раньше этапа 3 по просьбе владельца).
-- [ ] Главный экран (сегодня), настройки (раздел 5).
-- [ ] Онбординг: спец. возможности, ограниченные настройки, батарея Samsung.
+- [x] Feature-first structure with a shared `core/` (Kotlin and Dart), `STRUCTURE.md`.
+- [x] Session logic without Android dependencies + JVM unit tests (local and in CI).
+- [x] Code, comments and docs in English; UI stays Russian.
 
-## Этап 4 — импорт / экспорт `[ ]`
+## Stage 3 — journal and settings `[ ]`
 
-- [ ] Конверт `life-control-export` v1, `docs/export-format.md`.
-- [ ] Экспорт через «Поделиться» / выбор папки, импорт из файла, идемпотентно по `id`.
+- [ ] Settings in SharedPreferences + channel methods; applied at once.
+- [ ] Picking tracked apps from the installed ones.
+- [x] Journal screen: Sessions and Events tabs (done before stage 3 at the owner's request).
+- [ ] Home screen (today), settings (spec, section 5).
+- [ ] Onboarding: accessibility, restricted settings, Samsung battery.
 
-## После MVP
+## Stage 4 — import / export `[ ]`
 
-Статистика по неделям/месяцам, еженедельная сводка, публикация в Google Play (ТЗ, раздел 9).
+- [ ] Envelope `life-control-export` v1, `docs/export-format.md`.
+- [ ] Export via Share / folder picker, import from a file, idempotent by `id`.
+
+## After the MVP
+
+Weekly/monthly statistics, a weekly summary, Google Play release (spec, section 9).

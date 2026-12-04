@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Проверка, что Kotlin-код компилируется, — без Android SDK.
-# Нужна там, где Android SDK недоступен (облачные сессии AI-ассистента:
-# dl.google.com закрыт). Компилирует android/app/src/main/kotlin против
-# android-all (Robolectric, Maven Central) и flutter_embedding.
-# Полная сборка APK — только `flutter build apk` или CI.
+# Compiles the Kotlin code and runs the Kotlin unit tests without the Android SDK.
+# Meant for places without the SDK (AI assistant cloud sessions: dl.google.com is
+# blocked). Compiles android/app/src/main/kotlin against android-all (Robolectric,
+# Maven Central) and flutter_embedding, then runs android/app/src/test/kotlin with JUnit.
+# A full APK build needs `flutter build apk` or CI.
 #
-# Использование: tool/kotlin_check.sh   (кэш — в $PURPOSE_KT_CACHE или /tmp/purpose-kt)
+# Usage: tool/kotlin_check.sh   (cache in $PURPOSE_KT_CACHE or /tmp/purpose-kt)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,8 +29,13 @@ if [ ! -f "flutter_embedding-$engine.jar" ]; then
   curl -sSfL -o "flutter_embedding-$engine.jar" \
     "https://storage.googleapis.com/download.flutter.io/io/flutter/flutter_embedding_release/1.0.0-$engine/flutter_embedding_release-1.0.0-$engine.jar"
 fi
-# FlutterActivity реализует androidx LifecycleOwner; сам jar лежит на закрытом
-# maven.google.com, поэтому компилируем заглушку.
+# FlutterActivity implements androidx LifecycleOwner; that jar lives on the blocked
+# maven.google.com, so compile a stub instead.
+for jar in junit/junit/4.13.2/junit-4.13.2 org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3; do
+  name="$(basename "$jar").jar"
+  [ -f "$name" ] || curl -sSfL -o "$name" "https://repo1.maven.org/maven2/$jar.jar" \
+    || curl -sSfL -o "$name" "https://repo.maven.apache.org/maven2/$jar.jar"
+done
 if [ ! -d stub-out ]; then
   mkdir -p stub
   printf 'package androidx.lifecycle\nabstract class Lifecycle\ninterface LifecycleOwner { val lifecycle: Lifecycle }\n' > stub/Lifecycle.kt
@@ -42,4 +47,21 @@ mapfile -t sources < <(find "$root/android/app/src/main/kotlin" -name '*.kt')
 kotlinc/bin/kotlinc \
   -cp "android-all.jar:flutter_embedding-$engine.jar:stub-out" \
   -jvm-target 17 -Werror -d out "${sources[@]}" 2>&1 | grep -v '^Picked up' || true
-test -d out/io && echo "Kotlin: OK"
+test -d out/io || exit 1
+echo "Kotlin: compiles"
+
+rm -rf test-out
+mapfile -t tests < <(find "$root/android/app/src/test/kotlin" -name '*.kt')
+kotlinc/bin/kotlinc \
+  -cp "out:junit-4.13.2.jar:android-all.jar" \
+  -jvm-target 17 -Werror -d test-out "${tests[@]}" 2>&1 | grep -v '^Picked up' || true
+test -d test-out/io || exit 1
+mapfile -t classes < <(cd test-out && find . -name '*Test.class' | sed 's|^\./||; s|\.class$||; s|/|.|g')
+if java -cp "out:test-out:junit-4.13.2.jar:hamcrest-core-1.3.jar:kotlinc/lib/kotlin-stdlib.jar" \
+  org.junit.runner.JUnitCore "${classes[@]}" > test-report.txt 2>&1; then
+  grep '^OK' test-report.txt
+  echo "Kotlin: OK"
+else
+  grep -v '^Picked up' test-report.txt | grep -vE '^\s+at (org\.junit|java\.|jdk\.|sun\.)'
+  exit 1
+fi

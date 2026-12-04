@@ -1,32 +1,35 @@
 # Changelog
 
-Все заметные изменения проекта фиксируются в этом файле.
+All notable changes to this project are recorded in this file.
 
-Формат основан на [Keep a Changelog](https://keepachangelog.com/ru/1.1.0/),
-версии следуют [семантическому версионированию](https://semver.org/lang/ru/).
-Номер версии совпадает с `version` в `pubspec.yaml` (без `+build`), а git-тег — `vX.Y.Z`.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The version number matches `version` in `pubspec.yaml` (without `+build`); the git tag is `vX.Y.Z`.
 
 ## [Unreleased]
 
-### Добавлено
-- Версия и номер сборки на главном экране.
-- Служба спец. возможностей: при открытии Instagram поверх него появляется окно «Зачем?» — задача и время (5 / 15 / 30 мин), «Начать», «Пропустить». «Назад» возвращает на рабочий стол.
-- Если вернуться в Instagram в течение 5 минут, окно не появляется повторно.
-- Экран статуса: включена ли служба, переход в настройки спец. возможностей и «О приложении».
-- Готовый APK последней сборки по постоянной ссылке (пре-релиз `dev`).
-- Кнопка «Открыть Instagram» для быстрой проверки окна «Зачем?».
-- Экран «Проверка» («Still on task?»): когда время вышло — «Сделал, выхожу», «Залип» (оба — на рабочий стол) или «Нужно ещё» (+1 / +5 мин). «Назад» — повтор через минуту, после двух игнорирований подряд — на рабочий стол.
-- Таймер считает только время, пока приложение на экране.
-- Кнопка «Тест (5 секунд)» на экране «Вход»: «Проверка» появляется через 5 секунд.
-- Журнал: сессии (задача, приложение, план и факт времени, итог) и лента событий (вход, «Зачем?», уход, возврат). Данные хранятся на телефоне.
-- Кнопка «Журнал отладки» на главном экране: события службы с копированием.
+### Added
+- Version and build number on the home screen.
+- Accessibility service: when Instagram opens, the Entry screen («Зачем?») appears over it — a task and a time limit (5 / 15 / 30 min), Start, Skip. Back returns to the home screen.
+- Coming back to Instagram within 5 minutes does not show the Entry screen again.
+- Status screen: whether the service is on, links to accessibility settings and App info.
+- Ready APK of the latest build at a permanent link (the `dev` pre-release).
+- «Открыть Instagram» button for a quick check of the Entry screen.
+- Check screen («Still on task?»): when time is up — Done or Distracted (both go to the home screen) or Need more (+1 / +5 min). Back repeats it after a minute; after two ignores in a row — back to the home screen.
+- The timer counts only the time the app is on screen.
+- «Тест (5 секунд)» button on the Entry screen: the Check screen appears after 5 seconds.
+- Journal: sessions (task, app, planned and actual time, outcome) and an event feed (entry, «Зачем?», leaving, returning). Data stays on the phone.
+- «Журнал отладки» button on the home screen: service events with copying.
 
-### Исправлено
-- Ввод задачи на экране «Вход»: экран стал обычным экраном Android, клавиатура работает.
-- «Вход» больше не закрывается и не открывается заново сам по себе через полсекунды.
-- Экран «Вход» больше не мигает и не теряет клавиатуру из-за всплывающих окон других приложений (например, записи экрана).
-- Экран «Вход» и «Проверка» не закрывают нижнюю панель навигации.
-- Окно «Зачем?» не закрывает строку состояния и кнопки навигации: шторка, «Домой», «Недавние» и «Назад» работают.
-- Переход из Instagram в Purpose теперь считается уходом из Instagram.
-- Кнопки окна «Зачем?» откликаются на нажатие (волна и вибрация); «Начать» подсказывает, чего не хватает.
-- Окно «Зачем?»: клавиатура больше не прячется сразу после появления; фон непрозрачный, лента не просвечивает.
+### Changed
+- Internal restructuring: feature-based folders, automatic tests of the session rules. No visible changes.
+
+### Fixed
+- Typing a task on the Entry screen: it is now a regular Android screen, the keyboard works.
+- The Entry screen no longer closes and reopens by itself after half a second.
+- The Entry screen no longer flickers or loses the keyboard because of pop-ups of other apps (e.g. screen recording).
+- The Entry and Check screens do not cover the bottom navigation bar.
+- The Entry screen does not cover the status bar and navigation buttons: the shade, Home, Recents and Back work.
+- Switching from Instagram to Purpose now counts as leaving Instagram.
+- Buttons on the Entry screen respond to taps (ripple and haptic); Start explains what is missing.
+- Entry screen: the keyboard no longer hides right after appearing; the background is opaque, the feed does not show through.

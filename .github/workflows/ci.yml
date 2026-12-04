@@ -1,9 +1,9 @@
 name: CI
 
-# Каждый пуш и PR: зависимости, анализ, тесты, сборка APK.
-# Пуш в main или claude/** ещё и публикует APK в пре-релиз «dev»:
-# прямая ссылка https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk
-# Кроме того, APK есть в Actions → запуск → Artifacts → purpose-apk.
+# Every push and PR: dependencies, analysis, tests, APK build.
+# A push to main or claude/** also publishes the APK to the "dev" pre-release:
+# direct link https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk
+# The APK is also in Actions → run → Artifacts → purpose-apk.
 on:
   push:
   pull_request:
@@ -12,7 +12,7 @@ on:
 permissions:
   contents: write
 
-# Публикации в «dev» не должны обгонять друг друга.
+# Publications to "dev" must not overtake each other.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -37,10 +37,10 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
-      # Постоянная подпись, если в репозитории заданы секреты (те же имена, что в
-      # Captain's Journal). Без них APK подписан случайным debug-ключом раннера:
-      # такой APK не ставится поверх предыдущего — сначала удалить старый.
-      - name: Подготовить ключ подписи (если есть секреты)
+      # Permanent signing when the repository has the secrets (same names as in
+      # Captain's Journal). Without them the APK is signed with the runner's random
+      # debug key and will not install over the previous one.
+      - name: Prepare the signing key (if secrets exist)
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -48,12 +48,12 @@ jobs:
           KEY_ALIAS: upload
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::warning::Секретов подписи нет — APK подписан debug-ключом и не обновит предыдущую установку"
+            echo "::warning::No signing secrets — the APK is signed with a debug key and will not update the previous install"
             exit 0
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
           if ! keytool -list -keystore "$RUNNER_TEMP/upload-keystore.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
-            echo "::error::Не удалось открыть keystore или в нём нет ключа '$KEY_ALIAS'"
+            echo "::error::Cannot open the keystore, or it has no '$KEY_ALIAS' key"
             exit 1
           fi
           {
@@ -63,11 +63,17 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
 
-      # Номер сборки = номер запуска CI (растёт → обновление ставится поверх),
-      # коммит виден на главном экране приложения.
+      # Build number = CI run number (grows, so updates install over the old app);
+      # the commit is shown on the app's home screen.
       - run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=PURPOSE_COMMIT=${GITHUB_SHA::7}
 
-      - name: Переименовать APK
+      # Unit tests of the native session logic (android/app/src/test). After the
+      # build, because Gradle needs the files `flutter build` generates.
+      - name: Kotlin unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testReleaseUnitTest
+
+      - name: Rename the APK
         run: |
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/purpose-${GITHUB_SHA::7}.apk"
@@ -78,16 +84,16 @@ jobs:
           path: dist/*.apk
           retention-days: 14
 
-      - name: Опубликовать в пре-релиз «dev»
+      - name: Publish to the "dev" pre-release
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/'))
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp dist/*.apk dist/purpose-dev.apk
-          notes="Сборка из ветки \`${GITHUB_REF_NAME}\`, коммит ${GITHUB_SHA::7} ($(date -u '+%Y-%m-%d %H:%M UTC')).
+          notes="Build from branch \`${GITHUB_REF_NAME}\`, commit ${GITHUB_SHA::7} ($(date -u '+%Y-%m-%d %H:%M UTC')).
 
-          Скачать: purpose-dev.apk ниже. Если в репозитории не заданы секреты подписи, перед установкой удалите предыдущую версию."
-          # Пересоздаём релиз и тег на текущем коммите — ссылка на файл остаётся той же.
+          Download: purpose-dev.apk below. If the repository has no signing secrets, uninstall the previous version first."
+          # Recreate the release and tag on the current commit — the file link stays the same.
           gh release delete dev --yes --cleanup-tag 2>/dev/null || true
           gh release create dev dist/purpose-dev.apk \
             --target "$GITHUB_SHA" \

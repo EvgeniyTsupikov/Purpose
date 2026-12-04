@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- User-facing texts are Russian (the app UI language). -->
     <string name="app_name">Purpose</string>
     <string name="accessibility_service_label">Purpose</string>
     <string name="accessibility_service_summary">Спрашивает «Зачем?» перед входом в отвлекающие приложения.</string>

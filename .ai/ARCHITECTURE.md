@@ -1,92 +1,97 @@
-# Архитектура Purpose
+# Purpose architecture
 
-## Процесс и компоненты
+File locations — `STRUCTURE.md`. This file explains how the parts work together.
 
-Всё живёт в одном процессе приложения `io.github.evgeniytsupikov.purpose`.
+## Process and components
+
+Everything lives in one app process, `io.github.evgeniytsupikov.purpose`.
 
 ```
-AccessibilityService (система держит её живой, пока она включена)
-   └─ SessionEngine ── решает, что показать
-        ├─ ForegroundFilter  ── отсекает клавиатуру, шторку, свои окна
-        ├─ EntryActivity     ── экран «Вход» («Зачем?»): нативный Activity, открывает служба
-        ├─ CheckOverlay      ── оверлей «Проверка» («Still on task?»)
-        └─ PurposeStore      ── SQLite: сессии + лента событий
+PurposeAccessibilityService (kept alive by the system while enabled; wires everything)
+   └─ SessionEngine ── decides what to show (pure Kotlin, unit-tested)
+        ├─ WindowFilter      ── drops keyboard, shade, pop-ups, own screens   (AndroidWindowFilter)
+        ├─ SessionHost       ── the service: opens/closes screens, goes home
+        │    ├─ EntryActivity  ── Entry screen («Вход», «Зачем?»): native Activity
+        │    └─ CheckOverlay   ── Check screen («Проверка», «Still on task?»): overlay window
+        ├─ SessionRecorder   ── writes to SessionStore (sessions) and EventLog (feed)
+        └─ Clock, OneShotTimer ── time and the Check timer (SystemClockSource, HandlerTimer)
 
-MainActivity (Flutter) ── MethodChannel ── читает/пишет настройки и журнал
+MainActivity (Flutter) ── MethodChannel (channel/*Methods.kt) ── reads the journal, status, debug log
 ```
 
-Flutter-UI нужен только для онбординга, журнала и настроек. Служба и оверлеи работают, даже если Flutter ни разу не запускался после перезагрузки.
+The Flutter UI is needed only for onboarding, the journal and settings. The service and native screens work even if Flutter was never started after a reboot.
 
-## Хранение данных (решение зафиксировано)
+## Data storage (decision fixed)
 
-**Kotlin — единственный владелец данных. Flutter работает с ними только через `MethodChannel`.**
+**Kotlin is the only owner of the data. Flutter works with it only through the `MethodChannel`.**
 
-| Что | Где | Почему |
+| What | Where | Why |
 |---|---|---|
-| Сессии | SQLite через `SQLiteOpenHelper` (без Room), файл `purpose.db` | Одна таблица, не нужен kapt/ksp; служба пишет напрямую |
-| Настройки | нативные `SharedPreferences` | Служба читает при каждом событии — изменения применяются сразу |
-| Лента событий | та же БД, таблица `events` (последние 5000) | Понятная хронология для пользователя: вход, «Зачем?», уход, возврат, итог |
-| Активная сессия | `SharedPreferences` (снимок) — этап 2 | Восстановление после перезапуска службы |
+| Sessions | SQLite via `SQLiteOpenHelper` (no Room), file `purpose.db`, table `sessions` | One table, no kapt/ksp; the service writes directly |
+| Settings | native `SharedPreferences` (stage 3) | The service reads them on every event — changes apply at once |
+| Event feed | same database, table `events` (last 5000) | A readable timeline for the user: entry, «Зачем?», leaving, returning, outcome |
+| Active session | `SharedPreferences` snapshot — stage 2 | Restore after a service restart |
 
-Сейчас незакрытые сессии после перезапуска службы закрываются как `left` (`PurposeStore.closeOrphans`) с последним известным временем: на каждой паузе движок сохраняет `active_seconds` и `ended_at`. Запись в БД — в главном потоке (короткие операции).
+For now, sessions left open after a service restart are closed as `left` (`SessionStore.closeOrphans`) with the last known time: on every pause the engine saves `active_seconds` and `ended_at`. Database writes happen on the main thread (short operations).
 
-Почему не общий файл БД: Flutter (sqflite/drift) и служба писали бы в один файл из разных подключений — гонки и блокировки. Через канал у данных один писатель.
+Why not a shared database file: Flutter (sqflite/drift) and the service would write one file through different connections — races and locks. Through the channel the data has a single writer.
 
-## Детекция приложения на экране
+## Detecting the app on screen
 
-- Событие `TYPE_WINDOW_STATE_CHANGED`, поле `packageName`.
-- `ForegroundFilter.isTransient()` — окна, которые не означают ухода. **Сменой приложения считается только Activity** (проверка `PackageManager.getActivityInfo(пакет/класс из события)`) или любое окно рабочего стола (пакеты `CATEGORY_HOME`, у Samsung это и «Недавние»). Всплывающие окна других приложений (панель записи экрана, пузыри, тосты, диалоги) игнорируются — иначе «Вход» пересоздавался. Дополнительно всегда сквозные: свой пакет, кроме Activity (наши оверлеи; экран Purpose — обычный уход), `com.android.systemui` (шторка, блокировка), `android` (системные диалоги), клавиатуры (`InputMethodManager.enabledInputMethodList`), Samsung Edge-панель.
-- Повтор того же пакета игнорируется (внутренние диалоги приложения).
-- Лаунчер / «Недавние» (на Samsung — `com.sec.android.app.launcher`) — обычный «другой пакет», то есть уход.
+- Event `TYPE_WINDOW_STATE_CHANGED`, fields `packageName` and `className`.
+- `WindowFilter.isTransient()` — windows that do not mean leaving. **Only an Activity counts as an app change** (`PackageManager.getActivityInfo(package/class from the event)`), or any home-screen window (packages with `CATEGORY_HOME`; on Samsung that is also Recents). Pop-ups of other apps (screen recorder panel, bubbles, toasts, dialogs) are ignored — otherwise the Entry screen was recreated. Always transient as well: the Entry screen Activity, `com.android.systemui` (shade, lock screen), `android` (system dialogs), keyboards (`InputMethodManager.enabledInputMethodList`), the Samsung Edge panel. Purpose's own Flutter screen is a normal app change.
+- The same package again is ignored (in-app dialogs).
+- The launcher / Recents (`com.sec.android.app.launcher` on Samsung) is a normal "other package", i.e. leaving.
 
-## Состояния сессии
+## Session states
 
 ```
-           открыли целевое, сессии нет
- (нет) ───────────────────────────────► «Зачем?»
-                                          │ Начать / Пропустить
+           tracked app opened, no session
+ (none) ───────────────────────────────► Entry screen
+                                          │ Start / Skip / Test
                                           ▼
- ◄── left (отсутствие > N) ──  пауза ◄─► активна ── время вышло ──► «Still on task?»
-                                                                    │ Сделал → done, HOME
-                                                                    │ Залип → distracted, HOME
-                                                                    │ Нужно ещё → +мин, активна
-                                                                    │ Назад → игнор: повтор через M;
-                                                                    │         K подряд → kicked, HOME
+ ◄── left (away > N) ──  paused ◄─► active ── time is up ──► Check screen
+                                                              │ Done → done, HOME
+                                                              │ Distracted → distracted, HOME
+                                                              │ Need more → +min, active
+                                                              │ Back → ignored: repeat after M;
+                                                              │        K in a row → kicked, HOME
 ```
 
-- «Назад» на «Зачем?» → HOME без сессии (в приложение без задачи не входим).
-- Уход из приложения при открытом окне «Зачем?» → окно скрывается.
-- Время активности: `SystemClock.elapsedRealtime()` (не зависит от смены часов), паузы не считаются.
-- Пауза: приложение ушло с экрана; вернулись за ≤ N минут — та же сессия; иначе закрыта как `left` (с `endedAt` = момент ухода).
-- Сессии ведутся отдельно для каждого целевого приложения.
+- Back on the Entry screen → HOME without a session (no entering without a task).
+- Leaving the app while the Entry screen is open → the screen closes; next time it shows again.
+- Active time: `SystemClock.elapsedRealtime()` (independent of clock changes), pauses do not count.
+- Pause: the app left the screen; back within ≤ N minutes — the same session; otherwise it is closed as `left` (with `endedAt` = the moment of leaving).
+- Sessions are kept separately per tracked app.
+- These rules are covered by `android/app/src/test/.../session/SessionEngineTest.kt`.
 
-## Экран «Вход» — Activity, а не оверлей
+## Entry screen — an Activity, not an overlay
 
-В окне `TYPE_ACCESSIBILITY_OVERLAY` клавиатура на S23 Ultra появлялась и сразу пряталась (три попытки: убрать автопоказ, не давать контейнеру фокус, фильтр сквозных окон). Решение владельца (2026-12-04): «Вход» — нативный `EntryActivity`:
-- служба открывает его (`startActivity` из службы спец. возможностей разрешён) в отдельной задаче (`taskAffinity`), `excludeFromRecents`, без анимации; тёмная непрозрачная тема `EntryTheme`;
-- `ForegroundFilter` считает его сквозным: это не уход из целевого приложения;
-- пока «Вход» открыт, окна рабочего стола без Activity (у Samsung `launcher / FrameLayout`) пропускаются: служба получает такое окно через ~0,5 с после открытия «Входа» (анимация перехода между задачами) — раньше «Вход» из-за этого закрывался и открывался по кругу. Уход с «Входа» («Домой» и т.п.) сообщает сам экран: `onStop` без ответа → `Result.Left`;
-- результат — `PurposeAccessibilityService.onEntryResult` → `SessionEngine.onEntryResult`; ушли из приложения — служба закрывает экран (`EntryActivity.close`);
-- вёрстка общая с оверлеями (`EntryScreen` + `OverlayUi`, `OverlayRoot`).
+In a `TYPE_ACCESSIBILITY_OVERLAY` window the keyboard on the S23 Ultra appeared and hid at once (three attempts: no auto-show, a non-focusable container, filtering pass-through windows). Owner's decision (2026-12-04): the Entry screen is the native `EntryActivity`:
+- the service opens it (`startActivity` from an accessibility service is allowed) in its own task (`taskAffinity`), `excludeFromRecents`, without animation; dark opaque theme `EntryTheme`;
+- `WindowFilter` treats it as transient: it is not leaving the target app;
+- while it is open, home-screen windows that are not Activities (Samsung `launcher / FrameLayout`) are ignored: the service receives one ~0.5 s after the Entry screen opens (the task-switch animation) — before this fix the screen closed and reopened in a loop. Leaving the Entry screen (Home etc.) is reported by the screen itself: `onStop` without an answer → `EntryResult.Left`;
+- the answer goes `EntryActivity` → `PurposeAccessibilityService.onEntryResult` → `SessionEngine.onEntryResult`; when the user leaves the app the service closes the screen (`EntryActivity.close`);
+- layout shares the building blocks with the overlay (`core/ui`: `Widgets`, `ScreenRoot`).
 
-## Оверлеи
+## Overlays (Check screen)
 
-- `TYPE_ACCESSIBILITY_OVERLAY` — не нужно разрешение «поверх других приложений», окно доступно, пока включена служба.
-- Оверлей «Проверка» фокусируемый (без `FLAG_NOT_FOCUSABLE`), иначе не будет «Назад».
-- Ввод текста в оверлее ненадёжен (2026-12-03, S23 Ultra: клавиатура появлялась и сразу пряталась) — поэтому экраны с вводом делаем Activity, как «Вход».
-- Фон оверлеев непрозрачный — контент приложения не виден до выбора.
-- Оверлеи не закрывают системные панели: размер и положение окна задаются явно — экран минус `systemBars | displayCutout` (`getInsetsIgnoringVisibility`), `FLAG_LAYOUT_IN_SCREEN`. `fitInsetsTypes` на S23 Ultra для TYPE_ACCESSIBILITY_OVERLAY не сработал. `FLAG_NOT_TOUCH_MODAL` — касания вне окна уходят системе. «Назад» перехватывает окно, «Домой» / «Недавние» уводят из приложения — окно скрывается.
-- «Назад» (кнопка и жест) перехватывает `OverlayRoot`: `dispatchKeyEvent` и `OnBackInvokedCallback` (Android 13+, predictive back в Android 16), с защитой от двойного срабатывания.
-- Вёрстка — кодом (`OverlayUi`), без XML и без библиотек Material. Все нажатия — через `OverlayUi.onTap` (волна, вибрация, запись в журнал отладки). Неактивная кнопка остаётся нажимаемой и объясняет, чего не хватает.
+- `TYPE_ACCESSIBILITY_OVERLAY` — no "draw over other apps" permission needed; available while the service is enabled.
+- The Check overlay is focusable (no `FLAG_NOT_FOCUSABLE`), otherwise Back would not work.
+- Text input in an overlay is unreliable (2026-12-03, S23 Ultra: the keyboard appeared and hid at once) — screens with input are Activities, like the Entry screen.
+- Backgrounds are opaque — the app content is not visible until a choice is made.
+- Overlays do not cover the system bars: the window's size and position are explicit — screen minus `systemBars | displayCutout` (`getInsetsIgnoringVisibility`), `FLAG_LAYOUT_IN_SCREEN` (`core/ui/OverlayWindow.kt`). `fitInsetsTypes` did not work for TYPE_ACCESSIBILITY_OVERLAY on the S23 Ultra. `FLAG_NOT_TOUCH_MODAL` — touches outside the window go to the system. Back is caught by the window; Home / Recents leave the app and the window hides.
+- Back (button and gesture) is caught by `ScreenRoot`: `dispatchKeyEvent` and `OnBackInvokedCallback` (Android 13+, predictive back on Android 16), with a guard against double firing.
+- Layout is code (`core/ui/Widgets`), no XML and no Material libraries. Every tap goes through `Widgets.onTap` (ripple, haptic, debug log entry). A disabled-looking button stays tappable and explains what is missing.
 
-## Подводные камни Android / Samsung
+## Android / Samsung pitfalls
 
-- **Play Protect блокирует установку** («App blocked to protect your device»): APK из браузера/файлового менеджера, запрашивающий спец. возможности. Обход: временно выключить «Проверять приложения с помощью Play Защиты» в Play Маркете на время установки, либо ставить через `adb install` / `flutter run`. Проверено 2026-12-03 на S23 Ultra.
-- **Ограниченные настройки (Android 13+).** Для APK, установленного не из магазина, переключатель службы серый, пока в «О приложении» → ⋮ не нажать «Разрешить ограниченные настройки».
-- **Энергосбережение Samsung.** Чтобы служба пережила ночь: «Батарея → Без ограничений», убрать Purpose из «Спящих» и «Глубоко спящих» приложений (онбординг, этап 3).
-- **Подпись APK.** CI без секретов подписывает случайным debug-ключом: новый APK не ставится поверх старого. С секретами (`ANDROID_KEYSTORE_*`) подпись постоянная.
-- **Экран погас** (этап 2): отдельного события смены окна может не быть — экран выключен считать уходом из приложения (`ACTION_SCREEN_OFF`).
+- **Play Protect blocks installation** ("App blocked to protect your device"): an APK from a browser/file manager that requests accessibility. Workaround: temporarily turn off "Scan apps with Play Protect" in Play Store for the install, or install via `adb install` / `flutter run`. Confirmed 2026-12-03 on the S23 Ultra.
+- **Restricted settings (Android 13+).** For an APK not installed from a store the service switch is grey until App info → ⋮ → "Allow restricted settings".
+- **Samsung battery saving.** For the service to survive the night: Battery → Unrestricted, remove Purpose from Sleeping and Deep sleeping apps (onboarding, stage 3).
+- **APK signing.** Without secrets CI signs with a random debug key: the new APK does not install over the old one. With the secrets (`ANDROID_KEYSTORE_*`) the signature is permanent.
+- **Screen off** (stage 2): there may be no window-change event — screen off should count as leaving the app (`ACTION_SCREEN_OFF`).
 
-## Формат обмена (этап 4)
+## Exchange format (stage 4)
 
-Конверт `life-control-export` v1 (ТЗ, раздел 7). У CJ на 2026-12-03 экспорта ещё нет — Purpose задаёт формат, CJ подключается к нему позже. Описание будет в `docs/export-format.md`.
+Envelope `life-control-export` v1 (spec, section 7). CJ has no export yet as of 2026-12-03 — Purpose defines the format, CJ joins later. It will be described in `docs/export-format.md`.

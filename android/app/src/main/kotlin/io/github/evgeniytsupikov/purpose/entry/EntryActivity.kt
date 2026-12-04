@@ -4,24 +4,24 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import io.github.evgeniytsupikov.purpose.debug.DebugLog
+import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.service.PurposeAccessibilityService
 
 /**
- * Экран «Вход» как отдельный нативный экран (Activity, без Flutter).
+ * The Entry screen screen as a native Activity (no Flutter).
  *
- * Почему не оверлей: в окне TYPE_ACCESSIBILITY_OVERLAY на S23 Ultra клавиатура
- * появлялась и сразу пряталась (три попытки исправить — 2026-12-03/04).
- * В обычном Activity клавиатура работает штатно.
+ * Why not an overlay: in a TYPE_ACCESSIBILITY_OVERLAY window on the S23 Ultra the
+ * keyboard appeared and hid at once (three fix attempts, 2026-12-03/04). In a normal
+ * Activity the keyboard works as usual.
  *
- * Открывает служба ([PurposeAccessibilityService.showEntry]) поверх целевого приложения,
- * в отдельной задаче, не попадает в «Недавние». Результат отдаёт службе и закрывается.
+ * The service opens it ([PurposeAccessibilityService.showEntry]) over the target app,
+ * in its own task, hidden from Recents. It reports the answer to the service and closes.
  */
 class EntryActivity : Activity() {
 
     private lateinit var targetPackage: String
 
-    /** Результат уже отдан (или экран закрыт по команде службы) — повторно не сообщать. */
+    /** The answer has been reported (or the service closed the screen) — do not report again. */
     private var reported = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -40,31 +40,30 @@ class EntryActivity : Activity() {
                 onResult = ::report,
             ),
         )
-        DebugLog.add("entry", "открыт для $targetPackage")
+        DebugLog.add("entry", "opened for $targetPackage")
     }
 
-    private fun report(result: EntryScreen.Result) {
+    private fun report(result: EntryResult) {
         if (reported) return
         reported = true
-        DebugLog.add("entry", "результат: ${result::class.simpleName}")
+        DebugLog.add("entry", "result: ${result::class.simpleName}")
         PurposeAccessibilityService.instance?.onEntryResult(targetPackage, result)
         finishWithoutAnimation()
     }
 
-    @Deprecated("Системная кнопка «Назад» на старых версиях Android")
+    @Deprecated("System back button on old Android versions")
     @Suppress("DEPRECATION")
     override fun onBackPressed() {
-        report(EntryScreen.Result.Back)
+        report(EntryResult.Back)
     }
 
     /**
-     * Экран перестал быть виден, а ответа нет — пользователь ушёл («Домой», «Недавние»…).
-     * Пока «Вход» открыт, служба не верит окнам рабочего стола (см. SessionEngine),
-     * поэтому об уходе сообщает сам экран.
+     * The screen is no longer visible and there is no answer — the user left (Home, Recents…).
+     * While the Entry screen is open the engine ignores home-screen panels, so the screen reports leaving itself.
      */
     override fun onStop() {
         super.onStop()
-        if (!reported && !isChangingConfigurations) report(EntryScreen.Result.Left)
+        if (!reported && !isChangingConfigurations) report(EntryResult.Left)
     }
 
     override fun onDestroy() {
@@ -84,7 +83,7 @@ class EntryActivity : Activity() {
         private const val EXTRA_MINUTES = "minutes"
         private const val EXTRA_SKIP = "skip"
 
-        /** Открытый экран «Вход»; null — закрыт. Только главный поток. */
+        /** The open Entry screen; null — closed. Main thread only. */
         private var current: EntryActivity? = null
 
         fun open(context: Context, packageName: String, appName: String, minutes: List<Int>, skipEnabled: Boolean) {
@@ -102,7 +101,7 @@ class EntryActivity : Activity() {
             context.startActivity(intent)
         }
 
-        /** Закрыть без результата (ушли из целевого приложения, служба выключена). */
+        /** Close without an answer (the user left the target app, or the service stops). */
         fun close() {
             current?.let {
                 it.reported = true

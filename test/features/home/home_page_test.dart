@@ -1,0 +1,41 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:purpose/app.dart';
+import 'package:purpose/core/native/purpose_channel.dart';
+
+import '../../support/fake_native.dart';
+
+void main() {
+  Future<void> pumpApp(WidgetTester tester) async {
+    await tester.pumpWidget(PurposeApp(channel: PurposeChannel()));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('shows that the service is off', (tester) async {
+    fakeNative(enabled: false);
+    await pumpApp(tester);
+    expect(find.text('Служба выключена'), findsOneWidget);
+    expect(find.text('Открыть Instagram'), findsNothing);
+  });
+
+  testWidgets('shows that the service works, with the version', (tester) async {
+    fakeNative(enabled: true);
+    await pumpApp(tester);
+    expect(find.text('Purpose работает'), findsOneWidget);
+    expect(find.text('Открыть Instagram'), findsOneWidget);
+    final version = find.text('Версия 0.1.0 (сборка 42, local)');
+    await tester.scrollUntilVisible(version, 200);
+    expect(version, findsOneWidget);
+  });
+
+  testWidgets('"Open Instagram" opens it with a session reset', (tester) async {
+    final calls = fakeNative(enabled: true);
+    await pumpApp(tester);
+    await tester.tap(find.text('Открыть Instagram'));
+    await tester.pumpAndSettle();
+    final open = calls.singleWhere((c) => c.method == 'openApp');
+    expect(open.arguments, {
+      'packageName': 'com.instagram.android',
+      'resetSession': true,
+    });
+  });
+}

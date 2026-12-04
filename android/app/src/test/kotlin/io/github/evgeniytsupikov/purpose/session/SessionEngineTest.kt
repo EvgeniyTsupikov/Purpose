@@ -1,0 +1,260 @@
+package io.github.evgeniytsupikov.purpose.session
+
+import io.github.evgeniytsupikov.purpose.check.CheckResult
+import io.github.evgeniytsupikov.purpose.core.settings.PurposeSettings
+import io.github.evgeniytsupikov.purpose.entry.EntryResult
+import io.github.evgeniytsupikov.purpose.journal.EventType
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SessionEngineTest {
+
+    private val time = FakeTime()
+    private val host = FakeHost()
+    private val filter = FakeFilter().apply {
+        transient += KEYBOARD
+        launcherPanels += LAUNCHER
+    }
+    private val store = FakeSessionStore()
+    private val events = FakeEventLog()
+    private val settings = PurposeSettings(trackedPackages = setOf(APP))
+    private val engine = SessionEngine(
+        host = host,
+        filter = filter,
+        recorder = SessionRecorder(store, events),
+        settings = { settings },
+        clock = time,
+        timer = time,
+    )
+
+    private fun open(pkg: String) = engine.onWindowChanged(pkg, "SomeActivity")
+
+    /** Open the tracked app and start a session for [minutes]. */
+    private fun startSession(minutes: Int = 5) {
+        open(APP)
+        engine.onEntryResult(APP, EntryResult.Start("task", minutes))
+    }
+
+    // --- the Entry screen ---
+
+    @Test
+    fun `tracked app shows Entry screen`() {
+        open(APP)
+        assertEquals(listOf("showEntry:$APP"), host.calls)
+        assertEquals(listOf(EventType.WHY_SHOWN), events.types)
+    }
+
+    @Test
+    fun `untracked app shows nothing`() {
+        open(OTHER)
+        assertTrue(host.calls.isEmpty())
+    }
+
+    @Test
+    fun `transient windows are ignored`() {
+        open(APP)
+        open(KEYBOARD)
+        assertEquals(listOf("showEntry:$APP"), host.calls)
+    }
+
+    @Test
+    fun `home-screen panel is ignored while Entry screen is open`() {
+        open(APP)
+        open(LAUNCHER)
+        assertEquals(listOf("showEntry:$APP"), host.calls)
+    }
+
+    @Test
+    fun `home-screen panel without Entry screen means leaving`() {
+        startSession()
+        open(LAUNCHER)
+        assertTrue(store.only.endedAt != null) // progress saved on pause
+        assertTrue(EventType.APP_LEFT in events.types)
+    }
+
+    @Test
+    fun `leaving the app closes Entry screen`() {
+        open(APP)
+        open(OTHER)
+        assertEquals(listOf("showEntry:$APP", "hideEntry"), host.calls)
+    }
+
+    @Test
+    fun `Back on Entry screen goes home without a session`() {
+        open(APP)
+        engine.onEntryResult(APP, EntryResult.Back)
+        assertEquals("home", host.calls.last())
+        assertTrue(store.rows.isEmpty())
+        assertEquals(EventType.WHY_BACK, events.types.last())
+    }
+
+    @Test
+    fun `stale answer is ignored`() {
+        open(APP)
+        open(OTHER)
+        engine.onEntryResult(APP, EntryResult.Start("task", 5))
+        assertTrue(store.rows.isEmpty())
+    }
+
+    @Test
+    fun `leaving Entry screen without an answer shows it again next time`() {
+        open(APP)
+        engine.onEntryResult(APP, EntryResult.Left)
+        open(APP)
+        assertEquals(listOf("showEntry:$APP", "showEntry:$APP"), host.calls)
+    }
+
+    @Test
+    fun `skip starts a session for skipMinutes`() {
+        open(APP)
+        engine.onEntryResult(APP, EntryResult.Skip)
+        assertEquals(SessionEngine.SKIPPED_INTENT, store.only.intent)
+        assertTrue(store.only.skipped)
+        assertEquals(settings.skipMinutes * 60_000L, time.pendingInMs)
+    }
+
+    // --- Timer and pause ---
+
+    @Test
+    fun `Check screen appears when active time runs out`() {
+        startSession(minutes = 5)
+        time.advance(5 * 60_000L - 1)
+        assertFalse(host.calls.any { it.startsWith("showCheck") })
+        time.advance(1)
+        assertEquals("showCheck:$APP", host.calls.last())
+    }
+
+    @Test
+    fun `time away does not count`() {
+        startSession(minutes = 5)
+        time.advance(2 * 60_000L)
+        open(OTHER)
+        time.advance(4 * 60_000L) // away, within N = 5 min
+        open(APP)
+        assertEquals(3 * 60_000L, time.pendingInMs)
+        assertEquals(1, host.calls.count { it.startsWith("showEntry") })
+    }
+
+    @Test
+    fun `away longer than N closes the session as left`() {
+        startSession()
+        open(OTHER)
+        time.advance(settings.pauseThresholdMinutes * 60_000L + 1)
+        open(APP)
+        assertEquals(Outcome.LEFT, store.only.outcome)
+        assertEquals(2, host.calls.count { it == "showEntry:$APP" })
+    }
+
+    @Test
+    fun `test session checks after 5 seconds`() {
+        open(APP)
+        engine.onEntryResult(APP, EntryResult.Test)
+        assertEquals(SessionEngine.TEST_MS, time.pendingInMs)
+        time.advance(SessionEngine.TEST_MS)
+        assertEquals("showCheck:$APP", host.calls.last())
+    }
+
+    // --- the Check screen ---
+
+    @Test
+    fun `done ends the session and goes home`() {
+        startSession()
+        time.advance(5 * 60_000L)
+        host.answerCheck(CheckResult.Done)
+        assertEquals(Outcome.DONE, store.only.outcome)
+        assertEquals(300, store.only.activeSeconds)
+        assertEquals(listOf("hideCheck", "home"), host.calls.takeLast(2))
+    }
+
+    @Test
+    fun `distracted ends the session and goes home`() {
+        startSession()
+        time.advance(5 * 60_000L)
+        host.answerCheck(CheckResult.Distracted)
+        assertEquals(Outcome.DISTRACTED, store.only.outcome)
+        assertEquals("home", host.calls.last())
+    }
+
+    @Test
+    fun `extend adds minutes and reschedules`() {
+        startSession()
+        time.advance(5 * 60_000L)
+        host.answerCheck(CheckResult.Extend(1))
+        assertEquals(listOf(1), store.only.extensions)
+        assertEquals(60_000L, time.pendingInMs)
+        assertNull(store.only.outcome)
+    }
+
+    @Test
+    fun `ignoring repeats after M and kicks after K`() {
+        startSession()
+        time.advance(5 * 60_000L)
+        host.answerCheck(CheckResult.Ignored)
+        assertEquals(settings.ignoreRepeatMinutes * 60_000L, time.pendingInMs)
+        assertEquals(1, store.only.ignoredCount)
+
+        time.advance(settings.ignoreRepeatMinutes * 60_000L)
+        host.answerCheck(CheckResult.Ignored)
+        assertEquals(Outcome.KICKED, store.only.outcome)
+        assertEquals("home", host.calls.last())
+    }
+
+    @Test
+    fun `extend resets the ignore count`() {
+        startSession()
+        time.advance(5 * 60_000L)
+        host.answerCheck(CheckResult.Ignored)
+        time.advance(60_000L)
+        host.answerCheck(CheckResult.Extend(5))
+        assertEquals(0, store.only.ignoredCount)
+        time.advance(5 * 60_000L)
+        host.answerCheck(CheckResult.Ignored)
+        assertNull(store.only.outcome) // one ignore again, not two
+    }
+
+    @Test
+    fun `test session repeats after 5 seconds when ignored`() {
+        open(APP)
+        engine.onEntryResult(APP, EntryResult.Test)
+        time.advance(SessionEngine.TEST_MS)
+        host.answerCheck(CheckResult.Ignored)
+        assertEquals(SessionEngine.TEST_MS, time.pendingInMs)
+    }
+
+    @Test
+    fun `leaving the app hides Check screen`() {
+        startSession()
+        time.advance(5 * 60_000L)
+        open(OTHER)
+        assertTrue("hideCheck" in host.calls)
+    }
+
+    // --- Reset and shutdown ---
+
+    @Test
+    fun `reset forgets the session`() {
+        startSession()
+        engine.resetSession(APP)
+        assertEquals(Outcome.LEFT, store.only.outcome)
+        assertEquals(EventType.SESSION_RESET, events.types.last())
+        assertNull(time.pendingInMs)
+    }
+
+    @Test
+    fun `release closes open sessions as left`() {
+        startSession()
+        engine.release()
+        assertEquals(Outcome.LEFT, store.only.outcome)
+        assertNull(time.pendingInMs)
+    }
+
+    private companion object {
+        const val APP = "com.instagram.android"
+        const val OTHER = "com.other.app"
+        const val KEYBOARD = "com.keyboard"
+        const val LAUNCHER = "com.launcher"
+    }
+}

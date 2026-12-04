@@ -6,42 +6,55 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
-import io.github.evgeniytsupikov.purpose.data.PurposeSettings
-import io.github.evgeniytsupikov.purpose.data.PurposeStore
-import io.github.evgeniytsupikov.purpose.debug.DebugLog
-import io.github.evgeniytsupikov.purpose.engine.ForegroundFilter
+import io.github.evgeniytsupikov.purpose.check.CheckOverlay
+import io.github.evgeniytsupikov.purpose.check.CheckResult
+import io.github.evgeniytsupikov.purpose.core.db.PurposeDatabase
+import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
+import io.github.evgeniytsupikov.purpose.core.settings.PurposeSettings
+import io.github.evgeniytsupikov.purpose.core.time.HandlerTimer
+import io.github.evgeniytsupikov.purpose.core.time.SystemClockSource
+import io.github.evgeniytsupikov.purpose.detection.AndroidWindowFilter
 import io.github.evgeniytsupikov.purpose.entry.EntryActivity
-import io.github.evgeniytsupikov.purpose.entry.EntryScreen
-import io.github.evgeniytsupikov.purpose.engine.SessionEngine
-import io.github.evgeniytsupikov.purpose.overlay.CheckOverlay
+import io.github.evgeniytsupikov.purpose.entry.EntryResult
+import io.github.evgeniytsupikov.purpose.journal.EventType
+import io.github.evgeniytsupikov.purpose.journal.SqliteEventLog
+import io.github.evgeniytsupikov.purpose.session.SessionEngine
+import io.github.evgeniytsupikov.purpose.session.SessionHost
+import io.github.evgeniytsupikov.purpose.session.SessionRecorder
+import io.github.evgeniytsupikov.purpose.session.SqliteSessionStore
 
 /**
- * Служба спец. возможностей: узнаёт, какое приложение на экране,
- * и передаёт это в [SessionEngine]. Живёт независимо от Flutter-UI.
+ * The accessibility service: learns which app is on screen and passes it to [SessionEngine].
+ * Also the place where the native parts are wired together. Lives independently of the Flutter UI.
  */
-class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
+class PurposeAccessibilityService : AccessibilityService(), SessionHost {
 
     private var engine: SessionEngine? = null
+    private var checkOverlay: CheckOverlay? = null
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        val store = PurposeStore.get(this)
-        val orphans = store.closeOrphans()
-        store.addEvent(
-            PurposeStore.Event.SERVICE_ON,
+        val db = PurposeDatabase.get(this)
+        val sessions = SqliteSessionStore(db)
+        val events = SqliteEventLog(db)
+        val orphans = sessions.closeOrphans()
+        events.add(
+            EventType.SERVICE_ON,
             System.currentTimeMillis(),
             details = if (orphans > 0) "незакрытых сессий: $orphans" else null,
         )
+        checkOverlay = CheckOverlay(this)
         engine = SessionEngine(
             host = this,
-            filter = ForegroundFilter(this, EntryActivity::class.java.name),
-            checkOverlay = CheckOverlay(this),
-            store = store,
-            settings = { PurposeSettings.DEFAULT }, // этап 3: настройки из SharedPreferences
+            filter = AndroidWindowFilter(this, EntryActivity::class.java.name),
+            recorder = SessionRecorder(sessions, events),
+            settings = { PurposeSettings.DEFAULT }, // stage 3: settings from SharedPreferences
+            clock = SystemClockSource,
+            timer = HandlerTimer(),
         )
         isRunning = true
         instance = this
-        DebugLog.add("service", "подключена")
+        DebugLog.add("service", "connected")
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
@@ -54,27 +67,46 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
     override fun onInterrupt() = Unit
 
     override fun onDestroy() {
-        DebugLog.add("service", "остановлена")
+        DebugLog.add("service", "stopped")
         engine?.release()
-        PurposeStore.get(this).addEvent(PurposeStore.Event.SERVICE_OFF, System.currentTimeMillis())
+        SqliteEventLog(PurposeDatabase.get(this)).add(EventType.SERVICE_OFF, System.currentTimeMillis())
         engine = null
+        checkOverlay = null
         isRunning = false
         instance = null
         super.onDestroy()
     }
 
+    /** Answer from the Entry screen (called by [EntryActivity] on the main thread). */
+    fun onEntryResult(packageName: String, result: EntryResult) {
+        engine?.onEntryResult(packageName, result)
+    }
+
+    /** Forget the app's session (main thread). */
+    fun resetSession(packageName: String) {
+        engine?.resetSession(packageName)
+    }
+
+    // --- SessionHost ---
+
     override fun showEntry(packageName: String, appName: String, minuteOptions: List<Int>, skipEnabled: Boolean) {
-        DebugLog.add("service", "открыть «Вход» для $packageName")
+        DebugLog.add("service", "open Entry screen for $packageName")
         EntryActivity.open(this, packageName, appName, minuteOptions, skipEnabled)
     }
 
-    override fun hideEntry() {
-        EntryActivity.close()
+    override fun hideEntry() = EntryActivity.close()
+
+    override fun showCheck(
+        packageName: String,
+        intent: String,
+        extensionMinutes: List<Int>,
+        onResult: (CheckResult) -> Unit,
+    ) {
+        checkOverlay?.show(packageName, intent, extensionMinutes, onResult)
     }
 
-    /** Ответ с экрана «Вход» (вызывает [EntryActivity], главный поток). */
-    fun onEntryResult(packageName: String, result: EntryScreen.Result) {
-        engine?.onEntryResult(packageName, result)
+    override fun hideCheck() {
+        checkOverlay?.hide()
     }
 
     override fun goHome() {
@@ -90,18 +122,13 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
             KNOWN_NAMES[packageName] ?: packageName
         }
 
-    /** Сбросить сессию приложения (вызывается из главного потока). */
-    fun resetSession(packageName: String) {
-        engine?.resetSession(packageName)
-    }
-
     companion object {
-        /** Работающая служба в этом процессе; null — не подключена. Только главный поток. */
+        /** The running service in this process; null — not connected. Main thread only. */
         @Volatile
         var instance: PurposeAccessibilityService? = null
             private set
 
-        /** Служба подключена в этом процессе (для экрана статуса). */
+        /** The service is connected in this process (for the status screen). */
         @Volatile
         var isRunning: Boolean = false
             private set
@@ -111,16 +138,14 @@ class PurposeAccessibilityService : AccessibilityService(), SessionEngine.Host {
             PurposeSettings.YOUTUBE to "YouTube",
         )
 
-        /** Включена ли служба в системных настройках спец. возможностей. */
+        /** Whether the service is enabled in the system accessibility settings. */
         fun isEnabledInSettings(context: Context): Boolean {
             val expected = ComponentName(context, PurposeAccessibilityService::class.java)
             val enabled = Settings.Secure.getString(
                 context.contentResolver,
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES,
             ) ?: return false
-            return enabled.split(':').any {
-                ComponentName.unflattenFromString(it) == expected
-            }
+            return enabled.split(':').any { ComponentName.unflattenFromString(it) == expected }
         }
     }
 }

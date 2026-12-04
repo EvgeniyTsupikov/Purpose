@@ -12,109 +12,60 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import io.github.evgeniytsupikov.purpose.debug.DebugLog
-import io.github.evgeniytsupikov.purpose.overlay.OverlayRoot
-import io.github.evgeniytsupikov.purpose.overlay.OverlayUi
+import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
+import io.github.evgeniytsupikov.purpose.core.ui.Palette
+import io.github.evgeniytsupikov.purpose.core.ui.ScreenRoot
+import io.github.evgeniytsupikov.purpose.core.ui.Widgets
+import io.github.evgeniytsupikov.purpose.core.ui.Widgets.spaced
+import io.github.evgeniytsupikov.purpose.core.ui.dp
 
 /**
- * Содержимое экрана «Вход» (заголовок «Зачем?», ТЗ 4.1): задача + время.
- * Показывается в [EntryActivity]; вёрстка — кодом, общие стили — [OverlayUi].
+ * Layout of the Entry screen (title "Зачем?" = "Why?", spec 4.1): a task and a time limit.
+ * Hosted by [EntryActivity].
  */
 object EntryScreen {
-
-    /** Что выбрал пользователь. */
-    sealed interface Result {
-        data class Start(val intent: String, val minutes: Int) : Result
-        data object Skip : Result
-        /** «Тест (5 секунд)»: войти без задачи, экран «Проверка» — через 5 секунд. */
-        data object Test : Result
-        /** «Назад» — в приложение без задачи не входим, уходим на рабочий стол. */
-        data object Back : Result
-        /** Экран ушёл без ответа («Домой», «Недавние», шторка → другое приложение, экран погас). */
-        data object Left : Result
-    }
 
     fun build(
         context: Context,
         appName: String,
         minuteOptions: List<Int>,
         skipEnabled: Boolean,
-        onResult: (Result) -> Unit,
+        onResult: (EntryResult) -> Unit,
     ): View {
         var selectedMinutes: Int? = null
-        val ctx = context
-
-        val input = EditText(ctx).apply {
-            hint = "Какая задача?"
-            setHintTextColor(OverlayUi.TEXT_MUTED)
-            setTextColor(OverlayUi.TEXT)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            inputType = InputType.TYPE_CLASS_TEXT or
-                InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
-                InputType.TYPE_TEXT_FLAG_MULTI_LINE
-            imeOptions = EditorInfo.IME_ACTION_DONE
-            maxLines = 4
-            background = OverlayUi.fieldBackground(ctx)
-            val p = OverlayUi.dp(ctx, 16)
-            setPadding(p, p, p, p)
-            setOnFocusChangeListener { _, hasFocus ->
-                DebugLog.add("entry", "поле ввода: фокус = $hasFocus")
-                if (hasFocus) showKeyboard(this)
-            }
-        }
-
-        val start = OverlayUi.pill(ctx, "Начать", filled = true)
-        // Подсказка под «Начать»: появляется, если нажать её раньше времени.
-        val hint = OverlayUi.text(ctx, "", 14f, OverlayUi.TEXT_MUTED).apply {
+        val input = taskField(context)
+        val start = Widgets.pill(context, "Начать", filled = true)
+        // Shown under "Start" when it is tapped too early.
+        val hint = Widgets.text(context, "", 14f, Palette.TEXT_MUTED).apply {
             gravity = Gravity.CENTER
             visibility = View.GONE
         }
 
-        fun missing(): String? {
-            val noText = input.text.isBlank()
-            val noTime = selectedMinutes == null
-            return when {
-                noText && noTime -> "Напиши задачу и выбери время"
-                noText -> "Напиши задачу"
-                noTime -> "Выбери время"
-                else -> null
-            }
-        }
+        fun missing(): String? = missingInput(hasText = input.text.isNotBlank(), hasTime = selectedMinutes != null)
 
         fun refreshStart() {
             val ready = missing() == null
-            OverlayUi.setPillStyle(start, filled = true, enabled = ready)
+            Widgets.setPillStyle(start, filled = true, enabled = ready)
             if (ready) hint.visibility = View.GONE
         }
 
-        val timeButtons = minuteOptions.map { minutes ->
-            OverlayUi.pill(ctx, "$minutes мин", filled = false)
-        }
+        val timeButtons = minuteOptions.map { Widgets.pill(context, "$it мин", filled = false) }
         timeButtons.forEachIndexed { index, button ->
-            OverlayUi.onTap(button, "время ${minuteOptions[index]} мин") {
+            Widgets.onTap(button, "time ${minuteOptions[index]} min") {
                 selectedMinutes = minuteOptions[index]
-                timeButtons.forEachIndexed { i, b ->
-                    OverlayUi.setPillStyle(b, filled = i == index, enabled = true)
-                }
+                timeButtons.forEachIndexed { i, b -> Widgets.setPillStyle(b, filled = i == index, enabled = true) }
                 refreshStart()
             }
         }
+        input.addTextChangedListener(
+            object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable?) = refreshStart()
+            },
+        )
 
-        input.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) = refreshStart()
-        })
-        input.setOnEditorActionListener { _, actionId, _ ->
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                hideKeyboard(input)
-                true
-            } else {
-                false
-            }
-        }
-
-        OverlayUi.onTap(start, "Начать") {
+        Widgets.onTap(start, "start") {
             val problem = missing()
             val minutes = selectedMinutes
             if (problem != null || minutes == null) {
@@ -122,70 +73,88 @@ object EntryScreen {
                 hint.visibility = View.VISIBLE
                 return@onTap
             }
-            onResult(Result.Start(input.text.toString().trim(), minutes))
+            onResult(EntryResult.Start(input.text.toString().trim(), minutes))
         }
 
-        val content = LinearLayout(ctx).apply {
+        val content = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            val h = OverlayUi.dp(ctx, 24)
-            setPadding(h, OverlayUi.dp(ctx, 48), h, h)
+            val h = context.dp(24)
+            setPadding(h, context.dp(48), h, h)
 
-            addView(OverlayUi.text(ctx, "Зачем?", 36f, bold = true))
+            addView(Widgets.text(context, "Зачем?", 36f, bold = true))
             addView(
-                OverlayUi.text(ctx, "Открываешь $appName. Что нужно сделать?", 16f, OverlayUi.TEXT_MUTED),
-                spaced(ctx, top = 8),
+                Widgets.text(context, "Открываешь $appName. Что нужно сделать?", 16f, Palette.TEXT_MUTED),
+                spaced(context, top = 8),
             )
-            addView(input, spaced(ctx, top = 24))
-            addView(OverlayUi.text(ctx, "Сколько времени?", 16f, OverlayUi.TEXT_MUTED), spaced(ctx, top = 24))
-
-            val row = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-            timeButtons.forEachIndexed { i, b ->
-                row.addView(
-                    b,
-                    LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (i > 0) marginStart = OverlayUi.dp(ctx, 8)
-                    },
-                )
-            }
-            addView(row, spaced(ctx, top = 12))
-            addView(start, spaced(ctx, top = 28))
-            addView(hint, spaced(ctx, top = 8))
-
+            addView(input, spaced(context, top = 24))
+            addView(Widgets.text(context, "Сколько времени?", 16f, Palette.TEXT_MUTED), spaced(context, top = 24))
+            addView(Widgets.buttonRow(context, timeButtons), spaced(context, top = 12))
+            addView(start, spaced(context, top = 28))
+            addView(hint, spaced(context, top = 8))
             if (skipEnabled) {
-                val skip = OverlayUi.textButton(ctx, "Пропустить") { onResult(Result.Skip) }
-                addView(skip, spaced(ctx, top = 8))
+                addView(Widgets.textButton(context, "Пропустить") { onResult(EntryResult.Skip) }, spaced(context, top = 8))
             }
-            val test = OverlayUi.textButton(ctx, "Тест (5 секунд)") { onResult(Result.Test) }
-            addView(test, spaced(ctx, top = 0))
+            addView(Widgets.textButton(context, "Тест (5 секунд)") { onResult(EntryResult.Test) }, spaced(context, top = 0))
         }
         refreshStart()
 
-        val scroll = ScrollView(ctx).apply {
-            isFillViewport = true
-            addView(content)
+        return ScreenRoot(context, "Entry") { onResult(EntryResult.Back) }.apply {
+            addView(
+                ScrollView(context).apply {
+                    isFillViewport = true
+                    addView(content)
+                },
+            )
         }
-        return OverlayRoot(ctx, "Вход") { onResult(Result.Back) }.apply {
-            addView(scroll)
-        }
-
     }
 
-    /** Показ после того, как окно получило фокус, — иначе запрос теряется. */
+    /** What "Start" still needs, as a hint; null — ready. */
+    fun missingInput(hasText: Boolean, hasTime: Boolean): String? = when {
+        !hasText && !hasTime -> "Напиши задачу и выбери время"
+        !hasText -> "Напиши задачу"
+        !hasTime -> "Выбери время"
+        else -> null
+    }
+
+    private fun taskField(context: Context) = EditText(context).apply {
+        hint = "Какая задача?"
+        setHintTextColor(Palette.TEXT_MUTED)
+        setTextColor(Palette.TEXT)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
+        inputType = InputType.TYPE_CLASS_TEXT or
+            InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
+            InputType.TYPE_TEXT_FLAG_MULTI_LINE
+        imeOptions = EditorInfo.IME_ACTION_DONE
+        maxLines = 4
+        background = Widgets.fieldBackground(context)
+        val p = context.dp(16)
+        setPadding(p, p, p, p)
+        setOnFocusChangeListener { _, hasFocus ->
+            DebugLog.add("entry", "text field focus = $hasFocus")
+            if (hasFocus) showKeyboard(this)
+        }
+        setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                hideKeyboard(this)
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    /** Ask after the window has focus, otherwise the request is lost. */
     private fun showKeyboard(view: View) {
         view.post {
-            val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-            val shown = imm.showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
-            DebugLog.add("entry", "запрос клавиатуры: принят = $shown")
+            val shown = view.inputMethodManager().showSoftInput(view, InputMethodManager.SHOW_IMPLICIT)
+            DebugLog.add("entry", "keyboard requested: accepted = $shown")
         }
     }
 
     private fun hideKeyboard(view: View) {
-        val imm = view.context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(view.windowToken, 0)
+        view.inputMethodManager().hideSoftInputFromWindow(view.windowToken, 0)
     }
 
-    private fun spaced(ctx: Context, top: Int) = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT,
-        LinearLayout.LayoutParams.WRAP_CONTENT,
-    ).apply { topMargin = OverlayUi.dp(ctx, top) }
+    private fun View.inputMethodManager() =
+        context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
 }

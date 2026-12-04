@@ -1,0 +1,26 @@
+import '../../core/native/purpose_channel.dart';
+import 'service_status.dart';
+
+/// Channel methods used by the home screen.
+class HomeApi {
+  const HomeApi(this._channel);
+
+  final PurposeChannel _channel;
+
+  Future<ServiceStatus> getStatus() async =>
+      ServiceStatus.fromMap(await _channel.callMap('getStatus'));
+
+  Future<void> openAccessibilitySettings() =>
+      _channel.call<void>('openAccessibilitySettings');
+
+  Future<void> openAppInfo() => _channel.call<void>('openAppInfo');
+
+  /// Launches an app. [resetSession] forgets its current session first, so the
+  /// Entry screen is sure to appear. false — the app is not installed.
+  Future<bool> openApp(String packageName, {bool resetSession = false}) async =>
+      await _channel.call<bool>('openApp', {
+        'packageName': packageName,
+        'resetSession': resetSession,
+      }) ??
+      false;
+}
