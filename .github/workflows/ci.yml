@@ -37,6 +37,10 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+      # Soft check: files not described in STRUCTURE.md become warnings; never fails.
+      - name: Structure check (warning only)
+        run: tool/structure_check.sh
+
       # Permanent signing when the repository has the secrets (same names as in
       # Captain's Journal). Without them the APK is signed with the runner's random
       # debug key and will not install over the previous one.

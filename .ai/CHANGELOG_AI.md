@@ -2,6 +2,16 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-04 05:13 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Soft structure check (owner's choice): `tool/structure_check.sh` lists source files (`lib/`, `test/`, `android/app/src/**/*.kt`, `tool/`, `.github/workflows/`) whose names are missing from `STRUCTURE.md`; CI runs it after the Flutter tests and turns each into a `::warning::`, never failing the build. `STRUCTURE.md` now names every file (time interfaces, Kotlin and Dart tests).
+- **Files:** `tool/structure_check.sh` (new), `.github/workflows/ci.yml`, `STRUCTURE.md`, `CLAUDE.md`, `.ai/CONTEXT.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *What worked:* the check found 11 files named only by folder or class; after the update — `STRUCTURE.md: OK`.
+
+---
+
 ## 2026-12-04 04:56 CET
 
 - **AI agent and version:** Claude Code

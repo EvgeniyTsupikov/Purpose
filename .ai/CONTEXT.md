@@ -51,6 +51,7 @@ Details — `.ai/ARCHITECTURE.md`. In short:
 ## Checking changes
 
 - `flutter analyze` — no issues; `flutter test` — all green.
+- `tool/structure_check.sh` — every source file is named in `STRUCTURE.md`. CI runs it as a warning only (owner's choice, 2026-12-04): fix the warnings in the same change.
 - Kotlin: `tool/kotlin_check.sh` — compiles Kotlin and runs the Kotlin unit tests without the Android SDK (in the AI cloud environment dl.google.com is blocked and `flutter build apk` does not work locally). Warnings are errors.
 - The version on the home screen: `version` from `pubspec.yaml`, build number = CI run number (`--build-number`), commit (`--dart-define=PURPOSE_COMMIT`). The owner refers to a build by this line.
 - The full APK build is CI (`.github/workflows/ci.yml`); it also runs the Kotlin unit tests through Gradle. A push to `main` or `claude/**` recreates the `dev` pre-release with `purpose-dev.apk`; permanent link for the owner: https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk. CI moves the `dev` tag — never use it for real releases.

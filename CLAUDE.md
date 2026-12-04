@@ -46,5 +46,6 @@ flutter pub get
 flutter analyze            # no issues
 flutter test
 tool/kotlin_check.sh       # compile Kotlin + run Kotlin unit tests without the Android SDK (cloud sessions)
+tool/structure_check.sh    # files not described in STRUCTURE.md (warning only, also in CI)
 flutter build apk --release   # needs the Android SDK; otherwise CI, artifact purpose-apk
 ```

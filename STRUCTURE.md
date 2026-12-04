@@ -7,6 +7,7 @@ The map of the repository: what every folder and file is for, and where new code
 
 - **Feature-first with a shared core.** `core/` holds what several features use (database, styles, debug log, time, channel client). Every other folder is one feature. `core/` never imports a feature.
 - **Kotlin and Dart mirror each other.** Feature folders have the same names on both sides where both sides exist (`journal`, `debug_log` ↔ `DebugMethods`…).
+- **Every file is named here.** `tool/structure_check.sh` (also run in CI as a warning) lists files missing from this document.
 - **One job per file**, aiming at ≤ 200 lines. A file that grows past that is a hint to split it.
 - **Features talk through small interfaces.** The session logic (`session/SessionEngine.kt`) depends only on interfaces (`SessionHost`, `WindowFilter`, `SessionStore`, `EventLog`, `Clock`, `OneShotTimer`), so it has no Android imports and is unit-tested.
 - **Language.** Code, comments and docs are English. User-facing texts (UI, journal entries) are Russian.
@@ -81,8 +82,11 @@ purpose/
    ├─ db/PurposeDatabase.kt        `purpose.db` schema, migrations, cursor helpers
    ├─ debug/DebugLog.kt            in-memory debug log (shown in Flutter)
    ├─ settings/PurposeSettings.kt  settings and defaults (spec, section 5)
-   ├─ time/                        Clock + OneShotTimer interfaces and their Android implementations
-   │                               (SystemClockSource, HandlerTimer)
+   ├─ time/
+   │  ├─ Clock.kt                  interface: monotonic and wall time
+   │  ├─ OneShotTimer.kt           interface: one pending action
+   │  ├─ SystemClockSource.kt      Clock on SystemClock / System.currentTimeMillis
+   │  └─ HandlerTimer.kt           OneShotTimer on the main-thread Handler
    └─ ui/                          native screen building blocks
       ├─ Palette.kt                colors, dp()
       ├─ Widgets.kt                text, pill and text buttons, rows, tap handling
@@ -94,7 +98,9 @@ Other Android files:
 
 | Path | Purpose |
 |---|---|
-| `android/app/src/test/kotlin/.../session/` | JVM unit tests of the session logic (`SessionEngineTest`, `SessionTest`, `Fakes`) |
+| `android/app/src/test/kotlin/.../session/SessionEngineTest.kt` | JVM unit tests of the session rules |
+| `android/app/src/test/kotlin/.../session/SessionTest.kt` | JVM unit tests of active-time math |
+| `android/app/src/test/kotlin/.../session/Fakes.kt` | fakes for the tests: time, host, filter, stores |
 | `android/app/src/main/AndroidManifest.xml` | activities, the accessibility service, package visibility queries |
 | `android/app/src/main/res/xml/accessibility_service_config.xml` | accessibility service config (window changes only) |
 | `android/app/src/main/res/values/strings.xml` | service label and description (Russian, user-facing) |
@@ -129,14 +135,26 @@ lib/
       └─ debug_log_api.dart
 ```
 
-`test/` mirrors `lib/`: `test/core/...`, `test/features/<feature>/...`; shared fakes are in `test/support/` (`fake_native.dart` answers the channel like Kotlin).
+`test/` mirrors `lib/`:
+
+```
+test/
+├─ support/fake_native.dart               answers the channel like Kotlin; sample session
+├─ core/format/time_format_test.dart      time, date, duration formats
+└─ features/
+   ├─ home/home_page_test.dart            status, version, "open Instagram"
+   ├─ journal/journal_page_test.dart      sessions and events tabs
+   ├─ journal/session_test.dart           Session.fromMap
+   └─ debug_log/debug_log_page_test.dart  opening the debug log
+```
 
 ## Tools and CI
 
 | Path | Purpose |
 |---|---|
 | `tool/kotlin_check.sh` | compiles Kotlin and runs the Kotlin unit tests without the Android SDK (AI cloud sessions) |
-| `.github/workflows/ci.yml` | analyze, Flutter tests, APK build, Kotlin unit tests, publish the `dev` pre-release |
+| `tool/structure_check.sh` | soft check: lists source files not named in this document (warning only) |
+| `.github/workflows/ci.yml` | analyze, Flutter tests, structure check (warning), APK build, Kotlin unit tests, publish the `dev` pre-release |
 
 ## Where new things go
 
