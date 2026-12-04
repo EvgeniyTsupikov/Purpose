@@ -43,6 +43,15 @@ class ForegroundFilter(
         else -> !isActivity(packageName, className)
     }
 
+    /**
+     * Окно рабочего стола, которое не является его Activity (у Samsung — `FrameLayout`).
+     * Так выглядит и настоящий уход на рабочий стол, и анимация перехода, когда служба
+     * открывает «Вход» в отдельной задаче (2026-12-04, S23 Ultra: «Вход» закрывался
+     * и открывался заново по кругу).
+     */
+    fun isLauncherPanel(packageName: String, className: String?): Boolean =
+        packageName in launcherPackages() && !isActivity(packageName, className)
+
     private fun isActivity(packageName: String, className: String?): Boolean {
         if (className.isNullOrEmpty()) return false
         val key = "$packageName/$className"

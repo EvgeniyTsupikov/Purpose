@@ -30,6 +30,8 @@ object EntryScreen {
         data object Test : Result
         /** «Назад» — в приложение без задачи не входим, уходим на рабочий стол. */
         data object Back : Result
+        /** Экран ушёл без ответа («Домой», «Недавние», шторка → другое приложение, экран погас). */
+        data object Left : Result
     }
 
     fun build(

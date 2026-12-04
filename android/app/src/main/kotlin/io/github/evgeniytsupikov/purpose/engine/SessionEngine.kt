@@ -83,6 +83,12 @@ class SessionEngine(
 
     fun onWindowChanged(packageName: String, className: String?) {
         if (filter.isTransient(packageName, className)) return
+        if (entryFor != null && filter.isLauncherPanel(packageName, className)) {
+            // Пока открыт «Вход», окна рабочего стола без Activity — анимация перехода,
+            // а не уход. Настоящий уход «Вход» сообщит сам (Result.Left).
+            DebugLog.add("engine", "«Вход» открыт: окно рабочего стола пропущено")
+            return
+        }
         if (packageName == foreground) return
         DebugLog.add("engine", "на экране: $packageName (было: $foreground)")
         foreground = packageName
@@ -197,6 +203,10 @@ class SessionEngine(
             EntryScreen.Result.Back -> {
                 store.addEvent(Event.WHY_BACK, wallClock(), packageName, appName)
                 host.goHome()
+            }
+            EntryScreen.Result.Left -> {
+                // Ушли без ответа: следующее появление приложения снова покажет «Вход».
+                if (foreground == packageName) foreground = null
             }
         }
     }

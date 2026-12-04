@@ -57,6 +57,16 @@ class EntryActivity : Activity() {
         report(EntryScreen.Result.Back)
     }
 
+    /**
+     * Экран перестал быть виден, а ответа нет — пользователь ушёл («Домой», «Недавние»…).
+     * Пока «Вход» открыт, служба не верит окнам рабочего стола (см. SessionEngine),
+     * поэтому об уходе сообщает сам экран.
+     */
+    override fun onStop() {
+        super.onStop()
+        if (!reported && !isChangingConfigurations) report(EntryScreen.Result.Left)
+    }
+
     override fun onDestroy() {
         if (current === this) current = null
         super.onDestroy()

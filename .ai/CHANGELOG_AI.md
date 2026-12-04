@@ -2,6 +2,17 @@
 
 Записи добавляются в хронологическом порядке, новая запись — сверху.
 
+## 2026-12-04 04:25 CET
+
+- **AI-агент и версия:** Claude Code
+- **Суть изменения:** По журналу отладки владельца (сборка 18): через ~0,5 с после открытия `EntryActivity` служба получает `com.sec.android.app.launcher / android.widget.FrameLayout`, движок считал это уходом на рабочий стол, закрывал «Вход», Instagram снова на экране — «Вход» открывался заново (цикл). Теперь, пока «Вход» открыт, такие окна рабочего стола (не Activity) пропускаются (`ForegroundFilter.isLauncherPanel`), а настоящий уход сообщает сам экран: `EntryActivity.onStop` без ответа → `EntryScreen.Result.Left`, движок сбрасывает `foreground`, чтобы при возврате «Вход» показался снова.
+- **Затронутые файлы:** `android/.../entry/EntryActivity.kt`, `android/.../entry/EntryScreen.kt`, `android/.../engine/ForegroundFilter.kt`, `android/.../engine/SessionEngine.kt`, `.ai/ARCHITECTURE.md`, `CHANGELOG.md`, `.ai/CHANGELOG_AI.md`
+- **Проблемы, попытки и решения:**
+  - *Проблемы:* клавиатура на «Входе» уже появлялась (в журнале `клавиатура=true`), но экран тут же пересоздавался.
+  - *Что сработало:* `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+
+---
+
 ## 2026-12-04 04:10 CET
 
 - **AI-агент и версия:** Claude Code
