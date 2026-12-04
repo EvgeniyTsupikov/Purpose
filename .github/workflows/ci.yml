@@ -71,7 +71,7 @@ jobs:
       # build, because Gradle needs the files `flutter build` generates.
       - name: Kotlin unit tests
         working-directory: android
-        run: ./gradlew --no-daemon :app:testReleaseUnitTest
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
 
       - name: Rename the APK
         run: |
