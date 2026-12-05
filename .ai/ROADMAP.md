@@ -19,7 +19,7 @@ Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not sta
 - [x] Check screen («Still on task?»): Done / Distracted / Need more (+1 / +5).
 - [x] Ignoring: repeat after M, after K — `kicked`.
 - [x] Test button («Тест (5 секунд)») on the Entry screen.
-- [ ] Screen off = leaving the app.
+- [x] Screen off = leaving the app (2026-12-05).
 - [x] SQLite: session journal (spec, section 6) and event feed; sessions left open after a restart — `left`.
 - [ ] Restore the active session after a service restart (instead of closing it).
 - [ ] YouTube in the default list.

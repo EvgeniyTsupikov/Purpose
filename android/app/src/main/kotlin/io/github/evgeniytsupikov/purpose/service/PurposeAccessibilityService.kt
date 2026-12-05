@@ -14,6 +14,7 @@ import io.github.evgeniytsupikov.purpose.core.settings.PurposeSettings
 import io.github.evgeniytsupikov.purpose.core.time.HandlerTimer
 import io.github.evgeniytsupikov.purpose.core.time.SystemClockSource
 import io.github.evgeniytsupikov.purpose.detection.AndroidWindowFilter
+import io.github.evgeniytsupikov.purpose.detection.ScreenStateReceiver
 import io.github.evgeniytsupikov.purpose.entry.EntryActivity
 import io.github.evgeniytsupikov.purpose.entry.EntryResult
 import io.github.evgeniytsupikov.purpose.journal.EventType
@@ -31,6 +32,10 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
 
     private var engine: SessionEngine? = null
     private var checkOverlay: CheckOverlay? = null
+    private val screenState = ScreenStateReceiver(
+        onScreenOff = { engine?.onScreenOff() },
+        onUnlocked = { engine?.onUnlocked() },
+    )
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -52,6 +57,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
             clock = SystemClockSource,
             timer = HandlerTimer(),
         )
+        screenState.register(this)
         isRunning = true
         instance = this
         DebugLog.add("service", "connected")
@@ -68,6 +74,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
 
     override fun onDestroy() {
         DebugLog.add("service", "stopped")
+        screenState.unregister(this)
         engine?.release()
         SqliteEventLog(PurposeDatabase.get(this)).add(EventType.SERVICE_OFF, System.currentTimeMillis())
         engine = null

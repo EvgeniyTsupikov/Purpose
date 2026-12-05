@@ -22,6 +22,7 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 - «Журнал отладки» button on the home screen: service events with copying.
 
 ### Changed
+- A turned-off screen counts as leaving the app: the timer stops, the Check screen does not appear on the lock screen; after unlocking the session continues (or, after more than 5 minutes, the Entry screen asks again).
 - The home screen button «Включить Purpose» opens the Purpose switch directly instead of the general accessibility list; when the service is on it becomes «Настройки службы».
 - The status shows a third state: the service is enabled but not running (with a hint to turn it off and on).
 - Internal restructuring: feature-based folders, automatic tests of the session rules. No visible changes.

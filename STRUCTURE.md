@@ -57,7 +57,8 @@ purpose/
 │                                     together, implements SessionHost (opens/closes screens, goes home)
 ├─ detection/                      what is on screen
 │  ├─ WindowFilter.kt              interface: transient windows, home-screen panels
-│  └─ AndroidWindowFilter.kt       implementation via PackageManager (Activity check, launchers, keyboards)
+│  ├─ AndroidWindowFilter.kt       implementation via PackageManager (Activity check, launchers, keyboards)
+│  └─ ScreenStateReceiver.kt       screen off / unlock broadcasts → SessionEngine.onScreenOff / onUnlocked
 ├─ session/                        session rules (pure Kotlin, unit-tested)
 │  ├─ SessionEngine.kt             decisions: Entry/Check screens, timer, pause, ignoring
 │  ├─ Session.kt                   one open session, active-time math

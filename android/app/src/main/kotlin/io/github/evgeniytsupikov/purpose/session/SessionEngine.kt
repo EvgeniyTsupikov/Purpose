@@ -18,7 +18,9 @@ import java.util.UUID
  * - pause: the app left the screen — the timer stops; back within N minutes — the same
  *   session continues, otherwise it is closed as `left`;
  * - the Check screen when active time reaches the limit: `done`, `distracted` or +minutes;
- * - ignoring the Check screen ("Back"): it repeats after M minutes, K times in a row — `kicked`.
+ * - ignoring the Check screen ("Back"): it repeats after M minutes, K times in a row — `kicked`;
+ * - screen off counts as leaving the app; unlocking returns to the app that was on screen
+ *   ([onScreenOff], [onUnlocked]).
  *
  * Pure Kotlin (no Android imports) — covered by unit tests. All calls come on one thread.
  */
@@ -41,6 +43,12 @@ class SessionEngine(
     /** App the Check screen is shown over; null — hidden. */
     private var checkFor: String? = null
 
+    /** Last app seen on screen; unlike [foreground] it survives the Entry screen's Left. */
+    private var lastApp: String? = null
+
+    /** App that was on screen when the screen went off; null — the screen is on. */
+    private var screenOffApp: String? = null
+
     fun onWindowChanged(packageName: String, className: String?) {
         if (filter.isTransient(packageName, className)) return
         if (entryFor != null && filter.isLauncherPanel(packageName, className)) {
@@ -50,8 +58,44 @@ class SessionEngine(
             return
         }
         if (packageName == foreground) return
+        onAppOnScreen(packageName)
+    }
+
+    /**
+     * The screen went off: like leaving the app — sessions pause (the timer stops) and the
+     * Entry and Check screens close. They come back on [onUnlocked] if still due.
+     */
+    fun onScreenOff() {
+        if (screenOffApp == null) screenOffApp = lastApp ?: NOTHING
+        log("screen off (on screen: $lastApp)")
+        val now = clock.elapsedMs()
+        for (session in sessions.values) if (!session.isPaused) pause(session, now)
+        if (entryFor != null) {
+            entryFor = null
+            host.hideEntry()
+        }
+        if (checkFor != null) hideCheck()
+        foreground = null
+    }
+
+    /**
+     * The user is back (unlocked, or the screen turned on without a lock screen).
+     * A window event may not come after unlocking, so return to the app that was on
+     * screen — unless an event has already said what is there now.
+     */
+    fun onUnlocked() {
+        val app = screenOffApp ?: return
+        screenOffApp = null
+        if (foreground != null || app == NOTHING) return
+        log("unlocked: back to $app")
+        onAppOnScreen(app)
+    }
+
+    /** [packageName] is now on screen (a real app change, already filtered). */
+    private fun onAppOnScreen(packageName: String) {
         log("on screen: $packageName (was: $foreground)")
         foreground = packageName
+        lastApp = packageName
 
         val now = clock.elapsedMs()
         val s = settings()
@@ -271,5 +315,8 @@ class SessionEngine(
         const val TEST_INTENT = "— тест (5 секунд) —"
         const val MINUTE_MS = 60_000L
         const val TEST_MS = 5_000L
+
+        /** [screenOffApp] when nothing was known to be on screen. */
+        private const val NOTHING = ""
     }
 }

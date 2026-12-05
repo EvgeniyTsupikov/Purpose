@@ -232,6 +232,79 @@ class SessionEngineTest {
         assertTrue("hideCheck" in host.calls)
     }
 
+    // --- Screen off ---
+
+    @Test
+    fun `screen off stops the timer and unlocking resumes it`() {
+        startSession(minutes = 5)
+        time.advance(2 * 60_000L)
+        engine.onScreenOff()
+        assertNull(time.pendingInMs)
+        time.advance(3 * 60_000L) // locked: does not count
+        engine.onUnlocked()
+        assertEquals(3 * 60_000L, time.pendingInMs)
+        assertEquals(1, host.calls.count { it.startsWith("showEntry") })
+    }
+
+    @Test
+    fun `Check screen never shows while the screen is off`() {
+        startSession(minutes = 5)
+        time.advance(5 * 60_000L - 1)
+        engine.onScreenOff()
+        time.advance(60_000L)
+        assertFalse(host.calls.any { it.startsWith("showCheck") })
+        engine.onUnlocked()
+        time.advance(1)
+        assertEquals("showCheck:$APP", host.calls.last())
+    }
+
+    @Test
+    fun `screen off hides Check and unlocking shows it again`() {
+        startSession(minutes = 5)
+        time.advance(5 * 60_000L)
+        engine.onScreenOff()
+        assertEquals("hideCheck", host.calls.last())
+        engine.onUnlocked()
+        assertEquals("showCheck:$APP", host.calls.last())
+        assertEquals(0, store.only.ignoredCount)
+    }
+
+    @Test
+    fun `screen off closes the Entry screen and unlocking shows it again`() {
+        open(APP)
+        engine.onScreenOff()
+        engine.onEntryResult(APP, EntryResult.Left) // the Activity stops; already closed
+        engine.onUnlocked()
+        assertEquals(listOf("showEntry:$APP", "hideEntry", "showEntry:$APP"), host.calls)
+    }
+
+    @Test
+    fun `locked longer than N closes the session as left`() {
+        startSession()
+        engine.onScreenOff()
+        time.advance(settings.pauseThresholdMinutes * 60_000L + 1)
+        engine.onUnlocked()
+        assertEquals(Outcome.LEFT, store.only.outcome)
+        assertEquals("showEntry:$APP", host.calls.last())
+    }
+
+    @Test
+    fun `a window event after unlocking wins over the remembered app`() {
+        startSession()
+        engine.onScreenOff()
+        open(OTHER) // e.g. unlocked by tapping a notification
+        engine.onUnlocked()
+        assertEquals(1, host.calls.count { it.startsWith("showEntry") })
+        assertNull(time.pendingInMs)
+    }
+
+    @Test
+    fun `unlocking without a known app does nothing`() {
+        engine.onScreenOff()
+        engine.onUnlocked()
+        assertTrue(host.calls.isEmpty())
+    }
+
     // --- Reset and shutdown ---
 
     @Test

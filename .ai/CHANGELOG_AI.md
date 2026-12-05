@@ -2,6 +2,17 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-05 08:56 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Screen off = leaving the app (stage 2, owner approved). New `detection/ScreenStateReceiver.kt` (runtime receiver for `SCREEN_OFF`, `SCREEN_ON` without a locked keyguard, `USER_PRESENT`), registered by the service. `SessionEngine.onScreenOff()` pauses all sessions, closes the Entry and Check screens and forgets `foreground`; `onUnlocked()` returns to the app that was on screen (`lastApp`, which survives the Entry screen's Left) unless a window event already arrived. `onWindowChanged` split: filtering + `onAppOnScreen`. 7 new engine tests (32 total).
+- **Files:** `android/.../session/SessionEngine.kt`, `android/.../detection/ScreenStateReceiver.kt` (new), `android/.../service/PurposeAccessibilityService.kt`, `android/app/src/test/.../session/SessionEngineTest.kt`, `STRUCTURE.md`, `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the service has `canRetrieveWindowContent = false`, so it cannot ask what is on screen after unlocking; the remembered app is used instead, and a later real window event corrects it.
+  - *What worked:* `tool/kotlin_check.sh` — 32/32. Not checked on the phone.
+
+---
+
 ## 2026-12-05 08:30 CET
 
 - **AI agent and version:** Claude Code
