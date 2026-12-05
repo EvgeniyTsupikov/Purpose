@@ -17,6 +17,21 @@ void main() {
     expect(find.text('Открыть Instagram'), findsNothing);
   });
 
+  testWidgets('"Включить Purpose" opens the service settings', (tester) async {
+    final calls = fakeNative(enabled: false);
+    await pumpApp(tester);
+    await tester.tap(find.text('Включить Purpose'));
+    await tester.pumpAndSettle();
+    expect(calls.map((c) => c.method), contains('openAccessibilitySettings'));
+  });
+
+  testWidgets('enabled but not running is shown as stuck', (tester) async {
+    fakeNative(enabled: true, running: false);
+    await pumpApp(tester);
+    expect(find.text('Служба не запущена'), findsOneWidget);
+    expect(find.text('Настройки службы'), findsOneWidget);
+  });
+
   testWidgets('shows that the service works, with the version', (tester) async {
     fakeNative(enabled: true);
     await pumpApp(tester);

@@ -17,7 +17,12 @@ class ServiceStatus {
   final String versionName;
   final int versionCode;
 
+  /// Enabled in settings — the app's screens can work.
   bool get active => accessibilityEnabled;
+
+  /// Enabled in settings, but the system has not started it (e.g. it crashed
+  /// or the phone stopped it). Turning it off and on again helps.
+  bool get stuck => accessibilityEnabled && !serviceRunning;
 
   factory ServiceStatus.fromMap(Map<Object?, Object?> map) => ServiceStatus(
     accessibilityEnabled: map['accessibilityEnabled'] == true,

@@ -7,7 +7,8 @@ const _channel = MethodChannel(PurposeChannel.channelName);
 /// Answers the native channel like the Kotlin side would.
 /// [enabled] — whether the accessibility service is on.
 /// Returns the list the calls are recorded into.
-List<MethodCall> fakeNative({required bool enabled}) {
+/// [running] — whether it is actually started (defaults to [enabled]).
+List<MethodCall> fakeNative({required bool enabled, bool? running}) {
   final calls = <MethodCall>[];
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_channel, (call) async {
@@ -15,7 +16,7 @@ List<MethodCall> fakeNative({required bool enabled}) {
         return switch (call.method) {
           'getStatus' => {
             'accessibilityEnabled': enabled,
-            'serviceRunning': enabled,
+            'serviceRunning': running ?? enabled,
             'versionName': '0.1.0',
             'versionCode': 42,
           },

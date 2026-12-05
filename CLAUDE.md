@@ -29,7 +29,7 @@ Kotlin: `channel/` (one file per method group). Dart: `lib/core/native/purpose_c
 | Method | Arguments | Answer | Since stage | Kotlin group / Dart API |
 |---|---|---|---|---|
 | `getStatus` | — | `{accessibilityEnabled: bool, serviceRunning: bool, versionName: String, versionCode: int}` | 1 | `AppMethods` / `HomeApi` |
-| `openAccessibilitySettings` | — | `null` | 1 | `AppMethods` / `HomeApi` |
+| `openAccessibilitySettings` | — | `null`. Opens the Purpose service's own page (Android 11+ `ACTION_ACCESSIBILITY_DETAILS_SETTINGS`), else the accessibility list with Purpose highlighted | 1 | `AppMethods` / `HomeApi` |
 | `openAppInfo` | — | `null` (App info screen — for "Allow restricted settings") | 1 | `AppMethods` / `HomeApi` |
 | `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false` if the app is not installed. `resetSession` forgets its session so the Entry screen appears | 1 | `AppMethods` / `HomeApi` |
 | `getSessions` | `{limit: int}` (default 200) | `List<Map>` — sessions, newest first; fields as in the spec, section 6 (`startedAt`/`endedAt` — epoch ms, `outcome` = null while running) | 2 | `JournalMethods` / `JournalApi` |

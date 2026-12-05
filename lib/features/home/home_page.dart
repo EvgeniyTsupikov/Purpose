@@ -94,11 +94,18 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 8),
             ],
-            FilledButton.tonalIcon(
-              onPressed: _api.openAccessibilitySettings,
-              icon: const Icon(Icons.accessibility_new),
-              label: const Text('Открыть спец. возможности'),
-            ),
+            if (status != null && !status.active)
+              FilledButton.icon(
+                onPressed: _api.openAccessibilitySettings,
+                icon: const Icon(Icons.toggle_on_outlined),
+                label: const Text('Включить Purpose'),
+              )
+            else
+              FilledButton.tonalIcon(
+                onPressed: _api.openAccessibilitySettings,
+                icon: const Icon(Icons.accessibility_new),
+                label: const Text('Настройки службы'),
+              ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () =>

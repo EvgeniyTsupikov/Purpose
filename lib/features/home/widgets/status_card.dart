@@ -13,23 +13,32 @@ class StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final status = this.status;
-    final active = status?.active ?? false;
+    final ok = status != null && status.active && !status.stuck;
+    final (title, hint) = switch (status) {
+      null => ('Purpose', 'Проверяю…'),
+      ServiceStatus(stuck: true) => (
+        'Служба не запущена',
+        'Она включена, но Android её не запустил. '
+            'Нажми «Настройки службы», выключи и снова включи Purpose.',
+      ),
+      ServiceStatus(active: true) => (
+        'Purpose работает',
+        'Открой Instagram — появится экран «Вход».',
+      ),
+      _ => (
+        'Служба выключена',
+        'Нажми «Включить Purpose» и включи переключатель.',
+      ),
+    };
     return Card(
       child: ListTile(
         leading: Icon(
-          active ? Icons.check_circle : Icons.error_outline,
-          color: active ? Colors.green : Theme.of(context).colorScheme.error,
+          ok ? Icons.check_circle : Icons.error_outline,
+          color: ok ? Colors.green : Theme.of(context).colorScheme.error,
           size: 32,
         ),
-        title: Text(active ? 'Purpose работает' : 'Служба выключена'),
-        subtitle: Text(
-          error ??
-              (status == null
-                  ? 'Проверяю…'
-                  : active
-                  ? 'Открой Instagram — появится экран «Вход».'
-                  : 'Включи службу Purpose в настройках спец. возможностей.'),
-        ),
+        title: Text(title),
+        subtitle: Text(error ?? hint),
       ),
     );
   }

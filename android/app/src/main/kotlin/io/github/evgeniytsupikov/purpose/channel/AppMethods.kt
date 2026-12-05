@@ -1,9 +1,12 @@
 package io.github.evgeniytsupikov.purpose.channel
 
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.service.PurposeAccessibilityService
@@ -23,7 +26,7 @@ object AppMethods {
             )
         },
         "openAccessibilitySettings" to { _, result ->
-            start(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            openServiceSettings(context)
             result.success(null)
         },
         "openAppInfo" to { _, result ->
@@ -40,6 +43,37 @@ object AppMethods {
             result.success(pkg != null && openApp(context, pkg, reset))
         },
     )
+
+    /**
+     * Opens the settings page of the Purpose service itself (the on/off switch).
+     * Android 11+: the service's details screen; otherwise, or if the phone refuses,
+     * the accessibility list with Purpose highlighted (the extras are what Settings
+     * search uses; ignored where unsupported).
+     */
+    private fun openServiceSettings(context: Context) {
+        val service = ComponentName(context, PurposeAccessibilityService::class.java).flattenToString()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val details = Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
+                .putExtra(Intent.EXTRA_COMPONENT_NAME, service)
+            try {
+                start(context, details)
+                DebugLog.add("ui", "opened the service details screen")
+                return
+            } catch (e: ActivityNotFoundException) {
+                DebugLog.add("ui", "service details screen unavailable: ${e.message}")
+            } catch (e: SecurityException) {
+                DebugLog.add("ui", "service details screen refused: ${e.message}")
+            }
+        }
+        val list = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+            .putExtra(EXTRA_FRAGMENT_ARG_KEY, service)
+            .putExtra(EXTRA_SHOW_FRAGMENT_ARGUMENTS, Bundle().apply { putString(EXTRA_FRAGMENT_ARG_KEY, service) })
+        start(context, list)
+        DebugLog.add("ui", "opened the accessibility list")
+    }
+
+    private const val EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key"
+    private const val EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args"
 
     /** Launch an app; [reset] — forget its session first, so the Entry screen appears. */
     private fun openApp(context: Context, packageName: String, reset: Boolean): Boolean {
