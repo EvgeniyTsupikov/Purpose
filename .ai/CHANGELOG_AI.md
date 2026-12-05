@@ -2,6 +2,17 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-05 08:30 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner's request (screenshot, build 22: service off): a button leading straight to the right settings item. `openAccessibilitySettings` now tries the Purpose service's details screen (action `android.settings.ACCESSIBILITY_DETAILS_SETTINGS` + `EXTRA_COMPONENT_NAME`, Android 11+; the constant is hidden in the public SDK, so it is a string literal); on `ActivityNotFoundException` / `SecurityException` or older Android — the accessibility list with `:settings:fragment_args_key` highlighting Purpose. Home: «Включить Purpose» (filled) when off, «Настройки службы» (tonal) when on; the status card has a third state «Служба не запущена» (enabled but `serviceRunning = false`); setup step 1 updated.
+- **Files:** `android/.../channel/AppMethods.kt`, `lib/features/home/` (home_page, home_api, service_status, widgets/status_card, widgets/setup_steps), `test/features/home/home_page_test.dart`, `test/support/fake_native.dart`, `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* build 23 failed in CI: `Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS` is `@hide`, but `tool/kotlin_check.sh` compiles against `android-all` with hidden APIs and did not catch it. Caveat added to `.ai/CONTEXT.md`. Also unknown why the service was off after installing build 22 (owner or system); if it turns off by itself again — ask for the debug log.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 11/11, `tool/kotlin_check.sh` — OK, `tool/structure_check.sh` — OK. Not checked on the phone (whether Samsung opens the details screen or falls back to the list).
+
+---
+
 ## 2026-12-04 05:13 CET
 
 - **AI agent and version:** Claude Code

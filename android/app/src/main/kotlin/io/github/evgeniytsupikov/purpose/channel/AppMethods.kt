@@ -46,14 +46,14 @@ object AppMethods {
 
     /**
      * Opens the settings page of the Purpose service itself (the on/off switch).
-     * Android 11+: the service's details screen; otherwise, or if the phone refuses,
+     * Android 11+: try the service's details screen; otherwise, or if the phone refuses,
      * the accessibility list with Purpose highlighted (the extras are what Settings
      * search uses; ignored where unsupported).
      */
     private fun openServiceSettings(context: Context) {
         val service = ComponentName(context, PurposeAccessibilityService::class.java).flattenToString()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val details = Intent(Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
+            val details = Intent(ACTION_ACCESSIBILITY_DETAILS_SETTINGS)
                 .putExtra(Intent.EXTRA_COMPONENT_NAME, service)
             try {
                 start(context, details)
@@ -72,6 +72,11 @@ object AppMethods {
         DebugLog.add("ui", "opened the accessibility list")
     }
 
+    /**
+     * `Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS` is hidden from the public SDK.
+     * Settings may protect it with a permission → SecurityException → fallback.
+     */
+    private const val ACTION_ACCESSIBILITY_DETAILS_SETTINGS = "android.settings.ACCESSIBILITY_DETAILS_SETTINGS"
     private const val EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key"
     private const val EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args"
 
