@@ -27,8 +27,20 @@
             </intent-filter>
         </activity>
 
-        <!-- Ядро Purpose: детекция целевых приложений и нативные оверлеи.
-             Работает без запущенного Flutter-UI. -->
+        <!-- The "Вход" screen ("Зачем?"): native, no Flutter. Its own task over the
+             target app, hidden from Recents. -->
+        <activity
+            android:name=".entry.EntryActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity="io.github.evgeniytsupikov.purpose.entry"
+            android:launchMode="singleTask"
+            android:theme="@style/EntryTheme"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|screenLayout|density|uiMode|fontScale"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
+
+        <!-- Purpose core: detects tracked apps and drives the native screens.
+             Works without the Flutter UI running. -->
         <service
             android:name=".service.PurposeAccessibilityService"
             android:exported="false"
@@ -58,11 +70,16 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
-        <!-- Видимость приложений с иконкой на рабочем столе: названия
-             отслеживаемых приложений и (этап 3) выбор их в настройках. -->
+        <!-- Visibility of apps with a launcher icon: names of tracked apps and
+             (stage 3) picking them in settings. -->
         <intent>
             <action android:name="android.intent.action.MAIN"/>
             <category android:name="android.intent.category.LAUNCHER"/>
+        </intent>
+        <!-- Home screens: going to the home screen / Recents = leaving the app. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.HOME"/>
         </intent>
     </queries>
 </manifest>

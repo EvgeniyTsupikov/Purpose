@@ -1,110 +1,260 @@
-# Журнал изменений AI-ассистентов
+# AI assistant change log
 
-Записи добавляются в хронологическом порядке, новая запись — сверху.
+Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
+
+## 2026-12-13 00:55 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner's request (screenshot with a 0/1 switch next to the title): master on/off switch. `core/settings/SettingsStore.kt` (SharedPreferences, key `enabled`), the service reads `settings = SettingsStore::current` on every event. New channel group `SettingsMethods` with `setPurposeEnabled`; `getStatus` returns `purposeEnabled`. `SessionEngine.onDisabled()` = `suspendAll()` (shared with `onScreenOff`): sessions pause, Entry/Check close. Journal event types `purpose_on` / `purpose_off`. Flutter: `Switch` in the app bar, status card state «Purpose выключен» (orange), «Открыть Instagram» hidden while off. Version 0.3.0. Decided myself: the accessibility service itself cannot be switched by the app (Android forbids it without `WRITE_SECURE_SETTINGS`), so the switch is Purpose's own setting.
+- **Files:** `android/.../core/settings/SettingsStore.kt` (new), `android/.../channel/SettingsMethods.kt` (new), `android/.../channel/AppMethods.kt`, `android/.../MainActivity.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/.../session/SessionEngine.kt`, `android/.../journal/EventType.kt`, `android/app/src/test/.../session/SessionEngineTest.kt`, `lib/features/home/` (home_page, home_api, service_status, widgets/status_card), `lib/features/journal/journal_labels.dart`, `test/features/home/home_page_test.dart`, `test/support/fake_native.dart`, `pubspec.yaml`, `CHANGELOG.md`, `CLAUDE.md`, `STRUCTURE.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *What worked:* analyze clean; Flutter 13/13 (+2); Kotlin 38/38 (+6 switch tests); structure check OK. Not checked on the phone.
+
+---
+
+## 2026-12-13 00:35 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner's decision: UI languages ru / en / uk / de, chosen at first launch and in settings. Recorded in `.ai/CONTEXT.md`, `CONTRIBUTING.md`, `.ai/ROADMAP.md` (stage 3). No code yet.
+- **Files:** `.ai/CONTEXT.md`, `CONTRIBUTING.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+
+---
+
+## 2026-12-13 00:21 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Repository cleanup approved by the owner. Permanent rules from the owner's AI template written into `.ai/CONTEXT.md` (sections "Working with the owner", "Git workflow"; versioning, tests, formatting, license compatibility, privacy); chat Russian, git English. GPL-3.0 `LICENSE` (FSF text), `CONTRIBUTING.md` (branches `main`/`beta`/own, PRs into `beta`, checks, versions). Version 0.1.0 → 0.2.0, `CHANGELOG.md` section `[0.2.0]`. CI: `dev` pre-release now follows `beta`; any other branch except `main` gets its own `branch-<name>` pre-release with `purpose-<name>.apk`; the link is printed as a notice; `main` publishes nothing yet.
+- **Files:** `LICENSE` (new), `CONTRIBUTING.md` (new), `.ai/CONTEXT.md`, `.github/workflows/ci.yml`, `pubspec.yaml`, `CHANGELOG.md`, `README.md`, `CLAUDE.md`, `STRUCTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the session cannot call GitHub's `licenses` API (repository-scoped access), so the license text was taken from the system copy `/usr/share/common-licenses/GPL-3` (identical FSF text).
+  - *What worked:* analyze, Flutter tests, `tool/kotlin_check.sh`, `tool/structure_check.sh` — see the PR.
+
+---
+
+## 2026-12-05 08:56 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Screen off = leaving the app (stage 2, owner approved). New `detection/ScreenStateReceiver.kt` (runtime receiver for `SCREEN_OFF`, `SCREEN_ON` without a locked keyguard, `USER_PRESENT`), registered by the service. `SessionEngine.onScreenOff()` pauses all sessions, closes the Entry and Check screens and forgets `foreground`; `onUnlocked()` returns to the app that was on screen (`lastApp`, which survives the Entry screen's Left) unless a window event already arrived. `onWindowChanged` split: filtering + `onAppOnScreen`. 7 new engine tests (32 total).
+- **Files:** `android/.../session/SessionEngine.kt`, `android/.../detection/ScreenStateReceiver.kt` (new), `android/.../service/PurposeAccessibilityService.kt`, `android/app/src/test/.../session/SessionEngineTest.kt`, `STRUCTURE.md`, `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the service has `canRetrieveWindowContent = false`, so it cannot ask what is on screen after unlocking; the remembered app is used instead, and a later real window event corrects it.
+  - *What worked:* `tool/kotlin_check.sh` — 32/32. Not checked on the phone.
+
+---
+
+## 2026-12-05 08:30 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner's request (screenshot, build 22: service off): a button leading straight to the right settings item. `openAccessibilitySettings` now tries the Purpose service's details screen (action `android.settings.ACCESSIBILITY_DETAILS_SETTINGS` + `EXTRA_COMPONENT_NAME`, Android 11+; the constant is hidden in the public SDK, so it is a string literal); on `ActivityNotFoundException` / `SecurityException` or older Android — the accessibility list with `:settings:fragment_args_key` highlighting Purpose. Home: «Включить Purpose» (filled) when off, «Настройки службы» (tonal) when on; the status card has a third state «Служба не запущена» (enabled but `serviceRunning = false`); setup step 1 updated.
+- **Files:** `android/.../channel/AppMethods.kt`, `lib/features/home/` (home_page, home_api, service_status, widgets/status_card, widgets/setup_steps), `test/features/home/home_page_test.dart`, `test/support/fake_native.dart`, `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* build 23 failed in CI: `Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS` is `@hide`, but `tool/kotlin_check.sh` compiles against `android-all` with hidden APIs and did not catch it. Caveat added to `.ai/CONTEXT.md`. Also unknown why the service was off after installing build 22 (owner or system); if it turns off by itself again — ask for the debug log.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 11/11, `tool/kotlin_check.sh` — OK, `tool/structure_check.sh` — OK. Not checked on the phone (whether Samsung opens the details screen or falls back to the list).
+
+---
+
+## 2026-12-04 05:13 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Soft structure check (owner's choice): `tool/structure_check.sh` lists source files (`lib/`, `test/`, `android/app/src/**/*.kt`, `tool/`, `.github/workflows/`) whose names are missing from `STRUCTURE.md`; CI runs it after the Flutter tests and turns each into a `::warning::`, never failing the build. `STRUCTURE.md` now names every file (time interfaces, Kotlin and Dart tests).
+- **Files:** `tool/structure_check.sh` (new), `.github/workflows/ci.yml`, `STRUCTURE.md`, `CLAUDE.md`, `.ai/CONTEXT.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *What worked:* the check found 11 files named only by folder or class; after the update — `STRUCTURE.md: OK`.
+
+---
+
+## 2026-12-04 04:56 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Refactoring at the owner's request; behaviour unchanged.
+  - Feature-first structure with a shared `core/`, the same on the Kotlin and Dart sides. New `STRUCTURE.md` (map of all folders/files, where new code goes); `CLAUDE.md` and `.ai/CONTEXT.md` tell AI assistants to read and maintain it.
+  - Kotlin: `engine/`, `overlay/`, `data/`, `debug/` replaced by `channel/` (method groups), `detection/`, `session/`, `journal/`, `entry/`, `check/`, `core/{db,debug,settings,time,ui}`. `PurposeStore` split into `PurposeDatabase` (schema) + `SqliteSessionStore` + `SqliteEventLog` behind interfaces; `SessionRecorder` takes storage out of the engine; `SessionEngine` depends only on interfaces (`SessionHost` now also shows/hides the Check screen, `WindowFilter`, `Clock`, `OneShotTimer`) and has no Android imports. `OverlayUi` split into `Palette`, `Widgets`, `ScreenRoot` (was `OverlayRoot`), `OverlayWindow`; `CheckOverlay` split into `CheckScreen` (layout) + `CheckOverlay` (window). `MainActivity` only registers channel groups.
+  - Kotlin unit tests (JUnit 4, `android/app/src/test`): 25 tests of `SessionEngine` and `Session` with fakes. `tool/kotlin_check.sh` now also runs them; CI runs `:app:testDebugUnitTest` after the APK build (AGP 9 creates unit-test tasks for the debug build type only). Dependency: `testImplementation("junit:junit:4.13.2")` — standard JVM test runner, test-only.
+  - Dart: `lib/{models,native,pages}` replaced by `lib/app.dart`, `lib/core/{native,format,widgets}`, `lib/features/{home,journal,debug_log}` with a per-feature `*_api.dart` over a feature-agnostic `PurposeChannel`; `test/` mirrors `lib/` with `test/support/fake_native.dart`.
+  - Language: code, comments, debug log messages, docs, CI are English (owner's decision); user-facing texts stay Russian; `PURPOSE_SPEC.md` stays as the owner wrote it. Glossary in code: Entry screen («Вход»), Check screen («Проверка»).
+- **Files:** everything under `android/app/src/main/kotlin/`, `android/app/src/test/` (new), `android/app/build.gradle.kts`, `AndroidManifest.xml`, `res/`, `lib/`, `test/`, `tool/kotlin_check.sh`, `.github/workflows/ci.yml`, `STRUCTURE.md` (new), `CLAUDE.md`, `README.md`, `CHANGELOG.md`, `.ai/*`.
+- **Problems, attempts and solutions:**
+  - *Problems:* Maven Central answered 429 through the proxy when downloading hamcrest; `kotlin_check.sh` falls back to `repo.maven.apache.org`.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 9/9, `tool/kotlin_check.sh` — compiles, 25/25 Kotlin tests. Gradle test task is checked by CI. Not checked on the phone.
+
+---
+
+## 2026-12-04 04:25 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** From the owner's debug log (build 18): ~0.5 s after `EntryActivity` opens, the service receives `com.sec.android.app.launcher / android.widget.FrameLayout`; the engine took it for going home, closed the Entry screen, Instagram was on screen again and the Entry screen reopened (a loop). Now, while the Entry screen is open, such home-screen windows (not Activities) are ignored (`ForegroundFilter.isLauncherPanel`), and real leaving is reported by the screen itself: `EntryActivity.onStop` without an answer → `EntryScreen.Result.Left`; the engine resets `foreground` so the Entry screen shows again on return.
+- **Files:** `android/.../entry/EntryActivity.kt`, `android/.../entry/EntryScreen.kt`, `android/.../engine/ForegroundFilter.kt`, `android/.../engine/SessionEngine.kt`, `.ai/ARCHITECTURE.md`, `CHANGELOG.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the keyboard on the Entry screen already appeared (log: `keyboard=true`), but the screen was recreated right away.
+  - *What worked:* `tool/kotlin_check.sh` — OK. Confirmed by the owner on the phone (build 19).
+
+---
+
+## 2026-12-04 04:10 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** The Entry screen moved from an overlay to a native Activity (`entry/EntryActivity.kt`, layout `entry/EntryScreen.kt` from the former `overlay/WhyOverlay.kt`) — the owner's decision, since the keyboard did not hold in `TYPE_ACCESSIBILITY_OVERLAY`. `SessionEngine` opens it via `Host.showEntry`, the answer comes to `onEntryResult`; `ForegroundFilter` treats it as transient. `OverlayRoot` also catches Back via `OnBackInvokedCallback` (Android 13+/16). Version on the home screen: `getStatus` returns `versionName`/`versionCode`, CI builds with `--build-number=run_number` and `--dart-define=PURPOSE_COMMIT`.
+- **Files:**
+  - `android/.../entry/EntryActivity.kt`, `android/.../entry/EntryScreen.kt` (new), `android/.../overlay/WhyOverlay.kt` (removed), `android/.../overlay/OverlayUi.kt`, `android/.../engine/SessionEngine.kt`, `android/.../engine/ForegroundFilter.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/.../MainActivity.kt`
+  - `android/app/src/main/AndroidManifest.xml`, `res/values/styles.xml`, `res/values/colors.xml` (new)
+  - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`, `.github/workflows/ci.yml`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* text input on the Entry screen still did not work after the pass-through window filter.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 7/7, `tool/kotlin_check.sh` — OK.
+
+---
+
+## 2026-12-04 00:55 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** `ForegroundFilter`: only an Activity (`getActivityInfo` by the event's package/class, cached; for hidden packages — by the `Activity` suffix) or a home-screen window (`CATEGORY_HOME`, `<queries>` added) counts as an app change. Dropped events go to the debug log. `OverlayUi.fullScreenParams(context)`: the window's size and position are explicitly the screen minus system bars and cutout (`currentWindowMetrics`, `getInsetsIgnoringVisibility`), `FLAG_LAYOUT_IN_SCREEN`, `fitInsetsTypes = 0`.
+- **Files:**
+  - `android/.../engine/ForegroundFilter.kt`, `android/.../overlay/OverlayUi.kt`, `android/.../overlay/WhyOverlay.kt`, `android/.../overlay/CheckOverlay.kt`, `android/app/src/main/AndroidManifest.xml`
+  - `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* in a screen recording from the S23 Ultra the Entry screen briefly disappeared (the feed was visible) and came back; the keyboard appeared and disappeared; the bottom navigation bar was covered (the previous attempt with `fitInsetsTypes` and `windowInsetsController.show` did not help).
+  - *What I tried:* hypothesis — `TYPE_WINDOW_STATE_CHANGED` events from pop-ups of other packages (the screen recorder panel) counted as leaving Instagram, and the window was recreated — hence both the flicker and the lost keyboard.
+  - *What worked:* `tool/kotlin_check.sh` — OK. The debug log shows dropped events (`[filter]`) and the window size.
+
+---
+
+## 2026-12-04 00:38 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Screen glossary introduced: «Вход» («Зачем?») and «Проверка» («Still on task?») — in `CLAUDE.md` and `.ai/CONTEXT.md`. Stage 2 foundation: `SessionEngine` schedules the Check screen by active time (`Handler` + `elapsedRealtime`), a pause removes the timer, returning after the limit shows the Check screen at once. New `overlay/CheckOverlay.kt`: Done (`done`, HOME), Distracted (`distracted`, HOME), Need more → +1 / +5 min (written to `extensions`), Back — ignoring: repeat after M, after K in a row — `kicked`, HOME. Test button on the Entry screen: a session with `planned_minutes = 0`, the Check screen and its repeat after ignoring — after 5 s. New feed events: `session_test`, `check_shown`, `extended`, `check_ignored`; methods `PurposeStore.addExtension`, `setIgnoredCount`.
+- **Files:**
+  - `android/.../engine/SessionEngine.kt`, `android/.../overlay/CheckOverlay.kt` (new), `android/.../overlay/WhyOverlay.kt`, `android/.../overlay/OverlayUi.kt`, `android/.../data/PurposeStore.kt`, `android/.../service/PurposeAccessibilityService.kt`
+  - `lib/pages/journal_page.dart`, `lib/pages/home_page.dart`, `lib/native/purpose_channel.dart`
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the owner asked for a Test button, which needs the next screen — the Check screen from stage 2; the stage 2 foundation was built.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 7/7, `tool/kotlin_check.sh` — OK. Not done from stage 2: screen off = leaving, restoring the session after a service restart, YouTube.
+
+---
+
+## 2026-12-04 00:29 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Added the `PurposeStore` storage (SQLite `purpose.db`, no Room): table `sessions` (spec fields, section 6) and `events` (event feed, last 5000). `SessionEngine` counts active time (`elapsedRealtime`, without pauses), records session start/skip, leaving/returning, closing as `left` by rule N, manual reset; the service closes orphaned sessions on connect. Channel methods `getSessions`, `getEvents`. Flutter: Journal screen with Sessions / Events tabs (the owner asked for both journals).
+- **Files:**
+  - `android/.../data/PurposeStore.kt` (new), `android/.../engine/SessionEngine.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/.../MainActivity.kt`
+  - `lib/models/journal.dart` (new), `lib/pages/journal_page.dart` (new), `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`
+  - `test/widget_test.dart`, `test/journal_format_test.dart` (new)
+  - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the outcomes `done` / `distracted` / `kicked` appear only with the «Still on task?» window (stage 2); until then sessions close as `left`.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 7/7, `tool/kotlin_check.sh` — OK.
+
+---
+
+## 2026-12-04 00:18 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** When shown, the overlay explicitly asks the system to show the system bars (`windowInsetsController.show(systemBars)`, `BEHAVIOR_DEFAULT`). The debug log records the visibility of the status bar, navigation bar, keyboard and the window size.
+- **Files:** `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* on the S23 Ultra the bottom navigation bar disappears when «Зачем?» shows (after the `fitInsetsTypes` change).
+  - *What I tried:* hypothesis — the focused window becomes the controlling one for the system bars, and Samsung hides them.
+  - *What worked:* `tool/kotlin_check.sh` — OK.
+
+---
 
 ## 2026-12-03 23:47 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** Оверлеи больше не закрывают системные панели: без `FLAG_LAYOUT_IN_SCREEN`, `fitInsetsTypes = systemBars | displayCutout` (Android 11+), `FLAG_NOT_TOUCH_MODAL` — касания вне окна уходят шторке и кнопкам навигации. «Назад» по-прежнему ведёт на рабочий стол, «Домой» / «Недавние» уводят из Instagram и скрывают окно.
-- **Затронутые файлы:**
-  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`
-  - `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
-- **Проблемы, попытки и решения:**
-  - *Проблемы:* на S23 Ultra окно «Зачем?» перекрывало строку состояния и кнопки навигации — шторку и «Домой» нельзя было нажать.
-  - *Что сработало:* `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+- **AI agent and version:** Claude Code
+- **Change:** Overlays no longer cover the system bars: no `FLAG_LAYOUT_IN_SCREEN`, `fitInsetsTypes = systemBars | displayCutout` (Android 11+), `FLAG_NOT_TOUCH_MODAL` — touches outside the window go to the shade and navigation buttons. Back still leads to the home screen; Home / Recents leave Instagram and hide the window.
+- **Files:** `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`, `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* on the S23 Ultra the «Зачем?» window covered the status bar and navigation buttons — the shade and Home could not be tapped.
+  - *What worked:* `tool/kotlin_check.sh` — OK.
 
 ---
 
 ## 2026-12-03 23:30 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** Кнопка «Открыть Instagram» на главном экране (видна, когда служба включена): сбрасывает сессию Instagram и запускает его — окно «Зачем?» появляется гарантированно. Новый метод канала `openApp`. Исправлено: переход в экран самого Purpose (Activity) больше не считается «сквозным» окном — это уход из целевого приложения (пауза); сквозными остаются только оверлеи Purpose (`ForegroundFilter.isTransient` теперь учитывает `className`).
-- **Затронутые файлы:**
+- **AI agent and version:** Claude Code
+- **Change:** «Открыть Instagram» button on the home screen (visible when the service is on): resets the Instagram session and launches it — the «Зачем?» window is guaranteed to appear. New channel method `openApp`. Fixed: switching to Purpose's own screen (an Activity) is no longer a pass-through window — it is leaving the target app (pause); only Purpose's overlays stay pass-through (`ForegroundFilter.isTransient` now takes `className` into account).
+- **Files:**
   - `android/.../MainActivity.kt`, `android/.../engine/ForegroundFilter.kt`, `android/.../engine/SessionEngine.kt`, `android/.../service/PurposeAccessibilityService.kt`
   - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`
   - `CLAUDE.md`, `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
-- **Проблемы, попытки и решения:**
-  - *Проблемы:* весь пакет Purpose считался сквозным, поэтому сценарий «Instagram → Purpose → Instagram» не ставил сессию на паузу и не показывал окно.
-  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 4/4, `tool/kotlin_check.sh` — OK. На телефоне не проверено.
+- **Problems, attempts and solutions:**
+  - *Problems:* the whole Purpose package was pass-through, so "Instagram → Purpose → Instagram" did not pause the session or show the window.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 4/4, `tool/kotlin_check.sh` — OK.
 
 ---
 
 ## 2026-12-03 22:52 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** Кнопки окна «Зачем?» получили отклик на нажатие: волна (`RippleDrawable`), короткая вибрация, запись в журнал отладки (`OverlayUi.onTap`). Неактивная «Начать» больше не молчит — по тапу показывает подсказку («Напиши задачу» / «Выбери время»). «Пропустить» тоже с волной.
-- **Затронутые файлы:**
-  - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`, `.../overlay/WhyOverlay.kt`
-  - `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
-- **Проблемы, попытки и решения:**
-  - *Проблемы:* владелец попросил проверить кнопки: у «пилюль» был статичный фон без состояния нажатия, тап по неактивной «Начать» игнорировался без объяснения.
-  - *Что сработало:* `tool/kotlin_check.sh` — OK. На телефоне не проверено. Секреты подписи заданы: `purpose-dev.apk` подписан тем же ключом, что CJ 1.1.0 (SHA-256 сертификата `62357de6…c0e5bb2`).
+- **AI agent and version:** Claude Code
+- **Change:** Buttons of the «Зачем?» window got tap feedback: ripple (`RippleDrawable`), a short haptic, a debug log entry (`OverlayUi.onTap`). A disabled Start no longer stays silent — a tap shows a hint ("Напиши задачу" / "Выбери время"). Skip also has a ripple.
+- **Files:** `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/overlay/OverlayUi.kt`, `.../overlay/WhyOverlay.kt`, `CHANGELOG.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the owner asked to check the buttons: pills had a static background without a pressed state; a tap on a disabled Start was ignored without explanation.
+  - *What worked:* `tool/kotlin_check.sh` — OK. Signing secrets are set: `purpose-dev.apk` is signed with the same key as CJ 1.1.0 (certificate SHA-256 `62357de6…c0e5bb2`).
 
 ---
 
 ## 2026-12-03 16:06 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** CI после сборки пересоздаёт пре-релиз `dev` (тег `dev` на текущем коммите) с файлом `purpose-dev.apk` — APK скачивается напрямую по постоянной ссылке, без zip-артефакта. Только для пушей в `main` и `claude/**`; добавлены `permissions: contents: write` и `concurrency`.
-- **Затронутые файлы:**
-  - `.github/workflows/ci.yml`, `README.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/CHANGELOG_AI.md`
-- **Проблемы, попытки и решения:**
-  - *Проблемы:* артефакты Actions скачиваются только zip-архивом и только после входа в GitHub — неудобно с телефона.
-  - *Что сработало:* проверяется первым запуском CI после этого коммита.
+- **AI agent and version:** Claude Code
+- **Change:** After the build, CI recreates the `dev` pre-release (tag `dev` on the current commit) with `purpose-dev.apk` — the APK downloads directly from a permanent link, without a zip artifact. Only for pushes to `main` and `claude/**`; added `permissions: contents: write` and `concurrency`.
+- **Files:** `.github/workflows/ci.yml`, `README.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* Actions artifacts download only as zip and only when signed in to GitHub — inconvenient on a phone.
 
 ---
 
 ## 2026-12-03 15:41 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** Журнал отладки открывается заметной кнопкой «Журнал отладки» на главном экране вместо иконки в шапке (по просьбе владельца).
-- **Затронутые файлы:**
-  - `lib/pages/home_page.dart`, `test/widget_test.dart`, `.ai/CONTEXT.md`, `CHANGELOG.md`, `.ai/CHANGELOG_AI.md`
-- **Проблемы, попытки и решения:**
-  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 3/3.
+- **AI agent and version:** Claude Code
+- **Change:** The debug log opens with a visible «Журнал отладки» button on the home screen instead of an icon in the app bar (owner's request).
+- **Files:** `lib/pages/home_page.dart`, `test/widget_test.dart`, `.ai/CONTEXT.md`, `CHANGELOG.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 3/3.
 
 ---
 
 ## 2026-12-03 15:35 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** Окно «Зачем?»: фон непрозрачный; клавиатура больше не открывается автоматически (`SOFT_INPUT_STATE_HIDDEN` вместо `STATE_VISIBLE`), а запрашивается `showSoftInput` при фокусе поля; корневой контейнер оверлея больше не фокусируемый. Добавлен журнал отладки в памяти (`debug/DebugLog.kt`, методы канала `getDebugLog`/`clearDebugLog`, Flutter-экран «Отладка» с копированием).
-- **Затронутые файлы:**
+- **AI agent and version:** Claude Code
+- **Change:** «Зачем?» window: opaque background; the keyboard no longer opens automatically (`SOFT_INPUT_STATE_HIDDEN` instead of `STATE_VISIBLE`) but is requested with `showSoftInput` when the field gets focus; the overlay's root container is no longer focusable. Added an in-memory debug log (`debug/DebugLog.kt`, channel methods `getDebugLog`/`clearDebugLog`, a Flutter debug screen with copying).
+- **Files:**
   - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/{MainActivity.kt, debug/DebugLog.kt, engine/SessionEngine.kt, overlay/OverlayUi.kt, overlay/WhyOverlay.kt, service/PurposeAccessibilityService.kt}`
   - `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `lib/pages/debug_log_page.dart`, `test/widget_test.dart`
   - `CLAUDE.md`, `CHANGELOG.md`, `.ai/CONTEXT.md`, `.ai/ARCHITECTURE.md`, `.ai/CHANGELOG_AI.md`
-- **Проблемы, попытки и решения:**
-  - *Проблемы:* на S23 Ultra клавиатура в окне «Зачем?» появлялась и сразу исчезала; лента Instagram просвечивала через окно.
-  - *Что пробовал:* гипотезы — конфликт автопоказа (`STATE_VISIBLE`) с нажатием на поле и перехват фокуса корневым контейнером (`isFocusableInTouchMode`). Исправлены обе.
-  - *Что сработало:* пока не проверено на телефоне. Если не поможет — журнал отладки покажет смену фокуса окна и видимость клавиатуры; запасной вариант — отдельная нативная Activity для ввода задачи.
+- **Problems, attempts and solutions:**
+  - *Problems:* on the S23 Ultra the keyboard in the «Зачем?» window appeared and disappeared at once; the Instagram feed showed through the window.
+  - *What I tried:* hypotheses — auto-show (`STATE_VISIBLE`) conflicting with tapping the field, and the root container stealing focus (`isFocusableInTouchMode`). Both fixed.
+  - *What worked:* not checked on the phone. Fallback: a separate native Activity for typing the task (done on 2026-12-04).
 
 ---
 
 ## 2026-12-03 15:22 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** Задокументирована блокировка установки APK Play Защитой (приложения со спец. возможностями из неизвестных источников) и обход.
-- **Затронутые файлы:**
-  - `.ai/ARCHITECTURE.md`, `README.md`, `.ai/CHANGELOG_AI.md`
-- **Проблемы, попытки и решения:**
-  - *Проблемы:* при установке APK из CI на S23 Ultra — «App blocked to protect your device».
-  - *Что сработало:* временное отключение проверки Play Защитой или установка через adb.
+- **AI agent and version:** Claude Code
+- **Change:** Documented Play Protect blocking the APK install (accessibility apps from unknown sources) and the workaround.
+- **Files:** `.ai/ARCHITECTURE.md`, `README.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* installing the CI APK on the S23 Ultra — "App blocked to protect your device".
+  - *What worked:* temporarily turning off Play Protect scanning, or installing via adb.
 
 ---
 
 ## 2026-12-03 14:49 CET
 
-- **AI-агент и версия:** Claude Code
-- **Суть изменения:** Создан проект Purpose (этап 1 MVP): Flutter 3.50.1 + Kotlin, `applicationId = io.github.evgeniytsupikov.purpose`. Нативная служба спец. возможностей детектирует Instagram и показывает нативный оверлей «Зачем?» (задача, 5/15/30 мин, «Начать», «Пропустить», «Назад» → рабочий стол); настройки захардкожены. Пауза N = 5 мин, чтобы окно не появлялось при каждом возврате. Flutter-экран статуса службы. Подпись release через `android/key.properties` (как в CJ). CI собирает APK и выкладывает в артефакты. Добавлены `PURPOSE_SPEC.md` (ТЗ), `CLAUDE.md`, `.ai/` (по образцу CJ + `ARCHITECTURE.md`, `ROADMAP.md`), `tool/kotlin_check.sh`.
-- **Затронутые файлы:**
+- **AI agent and version:** Claude Code
+- **Change:** Created the Purpose project (MVP stage 1): Flutter 3.50.1 + Kotlin, `applicationId = io.github.evgeniytsupikov.purpose`. The native accessibility service detects Instagram and shows the native «Зачем?» overlay (task, 5/15/30 min, Start, Skip, Back → home screen); settings are hardcoded. Pause N = 5 min so the window does not appear on every return. Flutter service status screen. Release signing through `android/key.properties` (as in CJ). CI builds the APK and uploads it as an artifact. Added `PURPOSE_SPEC.md` (spec), `CLAUDE.md`, `.ai/` (modelled on CJ + `ARCHITECTURE.md`, `ROADMAP.md`), `tool/kotlin_check.sh`.
+- **Files:**
   - `pubspec.yaml`, `pubspec.lock`, `analysis_options.yaml`, `.gitignore`, `.metadata`
   - `lib/main.dart`, `lib/native/purpose_channel.dart`, `lib/pages/home_page.dart`, `test/widget_test.dart`
-  - `android/` (шаблон Flutter), `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`
+  - `android/` (Flutter template), `android/app/build.gradle.kts`, `android/app/src/main/AndroidManifest.xml`
   - `android/app/src/main/res/xml/accessibility_service_config.xml`, `android/app/src/main/res/values/strings.xml`
   - `android/app/src/main/kotlin/io/github/evgeniytsupikov/purpose/**`
   - `.github/workflows/ci.yml`, `tool/kotlin_check.sh`
   - `PURPOSE_SPEC.md`, `CLAUDE.md`, `README.md`, `CHANGELOG.md`, `.ai/*`
-- **Проблемы, попытки и решения:**
-  - *Проблемы:* в облачной среде нет Android SDK (dl.google.com и jar-файлы maven.google.com закрыты прокси) — `flutter build apk` локально невозможен. У CJ экспорта ещё нет, сравнивать формат не с чем.
-  - *Что пробовал:* Flutter 3.50.1 из git (как в CJ) — `flutter create`, `analyze`, `test` работают. Kotlin компилировал kotlinc 2.2.20 против Robolectric `android-all` (Maven Central) и `flutter_embedding` (storage.googleapis.com); `LifecycleOwner` из androidx недоступен — заменён заглушкой.
-  - *Что сработало:* `flutter analyze` — без замечаний, `flutter test` — 2/2, `tool/kotlin_check.sh` — Kotlin компилируется с `-Werror`. Сборку APK проверяет CI. Шаблон Flutter 3.50 подключает `material_ui` вместо устаревшего `package:flutter/material.dart` — используется он. Хранилище данных: владелец — Kotlin (SQLite + SharedPreferences), Flutter — только через `MethodChannel` (см. `.ai/ARCHITECTURE.md`).
+- **Problems, attempts and solutions:**
+  - *Problems:* the cloud environment has no Android SDK (dl.google.com and maven.google.com jars are blocked by the proxy) — `flutter build apk` is impossible locally. CJ has no export yet, nothing to compare the format with.
+  - *What I tried:* Flutter 3.50.1 from git (as in CJ) — `flutter create`, `analyze`, `test` work. Kotlin was compiled with kotlinc 2.2.20 against Robolectric `android-all` (Maven Central) and `flutter_embedding` (storage.googleapis.com); androidx `LifecycleOwner` is unavailable — replaced by a stub.
+  - *What worked:* `flutter analyze` — no issues, `flutter test` — 2/2, `tool/kotlin_check.sh` — Kotlin compiles with `-Werror`. CI checks the APK build. The Flutter 3.50 template uses `material_ui` instead of the deprecated `package:flutter/material.dart`. Data storage: Kotlin owns the data (SQLite + SharedPreferences), Flutter only through `MethodChannel` (see `.ai/ARCHITECTURE.md`).

@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Purpose слушает только смену окон (какое приложение на экране).
-  Содержимое экранов не читается: canRetrieveWindowContent = false.
-  packageNames не задан: нужно видеть и уход из целевого приложения.
+  Purpose listens only to window changes (which app is on screen).
+  Screen content is never read: canRetrieveWindowContent = false.
+  packageNames is not set: leaving the target app must be visible too.
 -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged"

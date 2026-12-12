@@ -1,9 +1,13 @@
 name: CI
 
-# Каждый пуш и PR: зависимости, анализ, тесты, сборка APK.
-# Пуш в main или claude/** ещё и публикует APK в пре-релиз «dev»:
-# прямая ссылка https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk
-# Кроме того, APK есть в Actions → запуск → Artifacts → purpose-apk.
+# Every push and PR: dependencies, analysis, tests, APK build.
+# A push also publishes a test APK to a pre-release with a permanent link:
+#   beta             → "dev":             .../releases/download/dev/purpose-dev.apk
+#   any other branch → "branch-<name>":   .../releases/download/branch-<name>/purpose-<name>.apk
+#   (<name> = branch name with every character except a-z, 0-9, "-" replaced by "-")
+#   main             → nothing yet (stable releases come later, by tag)
+# Base: https://github.com/EvgeniyTsupikov/Purpose/releases/download/
+# The APK is also in Actions → run → Artifacts → purpose-apk.
 on:
   push:
   pull_request:
@@ -12,7 +16,7 @@ on:
 permissions:
   contents: write
 
-# Публикации в «dev» не должны обгонять друг друга.
+# Publications to the same pre-release must not overtake each other.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -37,10 +41,14 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
-      # Постоянная подпись, если в репозитории заданы секреты (те же имена, что в
-      # Captain's Journal). Без них APK подписан случайным debug-ключом раннера:
-      # такой APK не ставится поверх предыдущего — сначала удалить старый.
-      - name: Подготовить ключ подписи (если есть секреты)
+      # Soft check: files not described in STRUCTURE.md become warnings; never fails.
+      - name: Structure check (warning only)
+        run: tool/structure_check.sh
+
+      # Permanent signing when the repository has the secrets (same names as in
+      # Captain's Journal). Without them the APK is signed with the runner's random
+      # debug key and will not install over the previous one.
+      - name: Prepare the signing key (if secrets exist)
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -48,12 +56,12 @@ jobs:
           KEY_ALIAS: upload
         run: |
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
-            echo "::warning::Секретов подписи нет — APK подписан debug-ключом и не обновит предыдущую установку"
+            echo "::warning::No signing secrets — the APK is signed with a debug key and will not update the previous install"
             exit 0
           fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload-keystore.jks"
           if ! keytool -list -keystore "$RUNNER_TEMP/upload-keystore.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" > /dev/null 2>&1; then
-            echo "::error::Не удалось открыть keystore или в нём нет ключа '$KEY_ALIAS'"
+            echo "::error::Cannot open the keystore, or it has no '$KEY_ALIAS' key"
             exit 1
           fi
           {
@@ -63,9 +71,17 @@ jobs:
             echo "keyPassword=$KEY_PASSWORD"
           } > android/key.properties
 
-      - run: flutter build apk --release
+      # Build number = CI run number (grows, so updates install over the old app);
+      # the commit is shown on the app's home screen.
+      - run: flutter build apk --release --build-number=${{ github.run_number }} --dart-define=PURPOSE_COMMIT=${GITHUB_SHA::7}
 
-      - name: Переименовать APK
+      # Unit tests of the native session logic (android/app/src/test). After the
+      # build, because Gradle needs the files `flutter build` generates.
+      - name: Kotlin unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: Rename the APK
         run: |
           mkdir -p dist
           cp build/app/outputs/flutter-apk/app-release.apk "dist/purpose-${GITHUB_SHA::7}.apk"
@@ -76,19 +92,26 @@ jobs:
           path: dist/*.apk
           retention-days: 14
 
-      - name: Опубликовать в пре-релиз «dev»
-        if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/claude/'))
+      - name: Publish the test APK to a pre-release
+        if: github.event_name == 'push' && github.ref != 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp dist/*.apk dist/purpose-dev.apk
-          notes="Сборка из ветки \`${GITHUB_REF_NAME}\`, коммит ${GITHUB_SHA::7} ($(date -u '+%Y-%m-%d %H:%M UTC')).
+          if [ "$GITHUB_REF_NAME" = "beta" ]; then
+            tag=dev; file=purpose-dev.apk
+          else
+            slug=$(printf '%s' "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9-]/-/g')
+            tag="branch-$slug"; file="purpose-$slug.apk"
+          fi
+          cp dist/purpose-${GITHUB_SHA::7}.apk "dist/$file"
+          notes="Test build from branch \`${GITHUB_REF_NAME}\`, commit ${GITHUB_SHA::7}, build ${{ github.run_number }} ($(date -u '+%Y-%m-%d %H:%M UTC')).
 
-          Скачать: purpose-dev.apk ниже. Если в репозитории не заданы секреты подписи, перед установкой удалите предыдущую версию."
-          # Пересоздаём релиз и тег на текущем коммите — ссылка на файл остаётся той же.
-          gh release delete dev --yes --cleanup-tag 2>/dev/null || true
-          gh release create dev dist/purpose-dev.apk \
+          Download: $file below. If the repository has no signing secrets, uninstall the previous version first."
+          # Recreate the release and tag on the current commit — the file link stays the same.
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" "dist/$file" \
             --target "$GITHUB_SHA" \
-            --title "Purpose dev (${GITHUB_SHA::7})" \
+            --title "Purpose $tag (${GITHUB_SHA::7})" \
             --notes "$notes" \
             --prerelease
+          echo "::notice::Test APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/$file"
