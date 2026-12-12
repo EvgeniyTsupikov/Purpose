@@ -2,6 +2,14 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 00:35 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner's decision: UI languages ru / en / uk / de, chosen at first launch and in settings. Recorded in `.ai/CONTEXT.md`, `CONTRIBUTING.md`, `.ai/ROADMAP.md` (stage 3). No code yet.
+- **Files:** `.ai/CONTEXT.md`, `CONTRIBUTING.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+
+---
+
 ## 2026-12-13 00:21 CET
 
 - **AI agent and version:** Claude Code

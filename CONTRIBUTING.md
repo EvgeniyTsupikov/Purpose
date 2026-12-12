@@ -34,7 +34,7 @@ tool/structure_check.sh    # every new file is described in STRUCTURE.md
 
 ## Language
 
-Everything in git is English: code, identifiers, comments, docs, commit messages, PRs. User-facing texts in the app are Russian for now (localization is planned).
+Everything in git is English: code, identifiers, comments, docs, commit messages, PRs. User-facing texts in the app are Russian for now; localization into ru / en / uk / de is planned (stage 3), after which every new UI string is added in all four languages.
 
 ## Versions and changelog
 

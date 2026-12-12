@@ -37,6 +37,7 @@ Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not sta
 - [x] Journal screen: Sessions and Events tabs (done before stage 3 at the owner's request).
 - [ ] Home screen (today), settings (spec, section 5).
 - [ ] Onboarding: accessibility, restricted settings, Samsung battery.
+- [ ] Localization ru / en / uk / de (owner, 2026-12-13): Flutter UI and the native Entry / Check screens, journal texts; language picker at first launch and in settings.
 
 ## Stage 4 — import / export `[ ]`
 

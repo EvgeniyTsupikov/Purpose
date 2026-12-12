@@ -75,7 +75,7 @@ Details — `.ai/ARCHITECTURE.md`. In short:
 - If a test unrelated to your change fails, find out why (does it fail without your change?) and fix it honestly. Never disable or skip tests to get CI green.
 - Do not format the whole project; touch only your own files.
 - Identifiers in English.
-- UI strings: Russian for now. Planned rule — all UI strings in localization, translated into every project language (the language list is the owner's decision, not confirmed yet).
+- UI strings: Russian for now. Rule (owner's decision, 2026-12-13): all UI strings go into localization, translated into every project language — **ru, en, uk, de**. The language is chosen at first launch and can be changed in the app settings. Until localization lands (stage 3), new strings are Russian; after it, every new string is added in all four languages.
 - New dependencies must be compatible with the project license **GPL-3.0** (`LICENSE`).
 - Flutter code imports `package:material_ui/material_ui.dart` (in Flutter 3.50 `package:flutter/material.dart` is deprecated).
 
