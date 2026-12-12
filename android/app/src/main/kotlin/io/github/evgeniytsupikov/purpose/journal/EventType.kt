@@ -7,6 +7,8 @@ package io.github.evgeniytsupikov.purpose.journal
 object EventType {
     const val SERVICE_ON = "service_on"
     const val SERVICE_OFF = "service_off"
+    const val PURPOSE_ON = "purpose_on"
+    const val PURPOSE_OFF = "purpose_off"
     const val WHY_SHOWN = "why_shown"
     const val WHY_BACK = "why_back"
     const val SESSION_STARTED = "session_started"

@@ -11,6 +11,7 @@ import io.github.evgeniytsupikov.purpose.check.CheckResult
 import io.github.evgeniytsupikov.purpose.core.db.PurposeDatabase
 import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
 import io.github.evgeniytsupikov.purpose.core.settings.PurposeSettings
+import io.github.evgeniytsupikov.purpose.core.settings.SettingsStore
 import io.github.evgeniytsupikov.purpose.core.time.HandlerTimer
 import io.github.evgeniytsupikov.purpose.core.time.SystemClockSource
 import io.github.evgeniytsupikov.purpose.detection.AndroidWindowFilter
@@ -49,11 +50,12 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
             details = if (orphans > 0) "незакрытых сессий: $orphans" else null,
         )
         checkOverlay = CheckOverlay(this)
+        val settings = SettingsStore(this)
         engine = SessionEngine(
             host = this,
             filter = AndroidWindowFilter(this, EntryActivity::class.java.name),
             recorder = SessionRecorder(sessions, events),
-            settings = { PurposeSettings.DEFAULT }, // stage 3: settings from SharedPreferences
+            settings = settings::current,
             clock = SystemClockSource,
             timer = HandlerTimer(),
         )
@@ -87,6 +89,13 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
     /** Answer from the Entry screen (called by [EntryActivity] on the main thread). */
     fun onEntryResult(packageName: String, result: EntryResult) {
         engine?.onEntryResult(packageName, result)
+    }
+
+    /** The master switch changed in the app (main thread). Off — sessions pause, screens close. */
+    fun onPurposeEnabledChanged(enabled: Boolean) {
+        SqliteEventLog(PurposeDatabase.get(this))
+            .add(if (enabled) EventType.PURPOSE_ON else EventType.PURPOSE_OFF, System.currentTimeMillis())
+        if (!enabled) engine?.onDisabled()
     }
 
     /** Forget the app's session (main thread). */

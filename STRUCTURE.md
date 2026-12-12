@@ -53,6 +53,7 @@ purpose/
 │  ├─ NativeChannel.kt             channel name, registration, MethodHandler type
 │  ├─ AppMethods.kt                getStatus, openAccessibilitySettings, openAppInfo, openApp
 │  ├─ JournalMethods.kt            getSessions, getEvents
+│  ├─ SettingsMethods.kt           setPurposeEnabled (master switch); stage 3 adds the other settings
 │  └─ DebugMethods.kt              getDebugLog, clearDebugLog
 ├─ service/
 │  └─ PurposeAccessibilityService.kt  accessibility service: receives window events, wires the parts
@@ -85,6 +86,7 @@ purpose/
    ├─ db/PurposeDatabase.kt        `purpose.db` schema, migrations, cursor helpers
    ├─ debug/DebugLog.kt            in-memory debug log (shown in Flutter)
    ├─ settings/PurposeSettings.kt  settings and defaults (spec, section 5)
+   ├─ settings/SettingsStore.kt    settings persisted in SharedPreferences (for now the master switch)
    ├─ time/
    │  ├─ Clock.kt                  interface: monotonic and wall time
    │  ├─ OneShotTimer.kt           interface: one pending action

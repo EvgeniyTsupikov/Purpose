@@ -19,6 +19,8 @@ import 'models/journal_event.dart';
 (IconData, String) eventLabel(JournalEvent e) => switch (e.type) {
   'service_on' => (Icons.power_settings_new, 'Служба включена'),
   'service_off' => (Icons.power_off, 'Служба остановлена'),
+  'purpose_on' => (Icons.toggle_on, 'Purpose включён'),
+  'purpose_off' => (Icons.toggle_off, 'Purpose выключен'),
   'why_shown' => (Icons.help_outline, 'Экран «Вход»'),
   'why_back' => (Icons.home_outlined, '«Назад» — на рабочий стол'),
   'session_started' => (Icons.play_arrow, 'Начал сессию'),

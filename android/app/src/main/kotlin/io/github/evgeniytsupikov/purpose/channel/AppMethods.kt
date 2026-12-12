@@ -9,9 +9,10 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
+import io.github.evgeniytsupikov.purpose.core.settings.SettingsStore
 import io.github.evgeniytsupikov.purpose.service.PurposeAccessibilityService
 
-/** Service status, app version, opening system screens and apps. */
+/** Service status (with the master switch), app version, opening system screens and apps. */
 object AppMethods {
 
     fun handlers(context: Context): Map<String, MethodHandler> = mapOf(
@@ -20,6 +21,7 @@ object AppMethods {
                 mapOf(
                     "accessibilityEnabled" to PurposeAccessibilityService.isEnabledInSettings(context),
                     "serviceRunning" to PurposeAccessibilityService.isRunning,
+                    "purposeEnabled" to SettingsStore(context).enabled,
                     "versionName" to versionName(context),
                     "versionCode" to versionCode(context),
                 ),

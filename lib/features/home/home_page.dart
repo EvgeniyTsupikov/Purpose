@@ -69,6 +69,11 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _setEnabled(bool enabled) async {
+    await _api.setPurposeEnabled(enabled);
+    await _refresh();
+  }
+
   void _push(Widget Function(BuildContext) builder) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
 
@@ -78,7 +83,22 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final small = Theme.of(context).textTheme.bodySmall;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Purpose')),
+      appBar: AppBar(
+        title: const Text('Purpose'),
+        actions: [
+          Tooltip(
+            message: (status?.purposeEnabled ?? true)
+                ? 'Выключить Purpose'
+                : 'Включить Purpose',
+            child: Switch(
+              key: const Key('purposeSwitch'),
+              value: status?.purposeEnabled ?? false,
+              onChanged: status == null ? null : _setEnabled,
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
@@ -86,7 +106,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           children: [
             StatusCard(status: status, error: _error),
             const SizedBox(height: 16),
-            if (status?.active ?? false) ...[
+            if ((status?.active ?? false) && status!.purposeEnabled) ...[
               FilledButton.icon(
                 onPressed: _openInstagram,
                 icon: const Icon(Icons.play_arrow),

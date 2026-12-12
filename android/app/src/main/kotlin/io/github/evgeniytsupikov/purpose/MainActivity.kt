@@ -6,6 +6,7 @@ import io.github.evgeniytsupikov.purpose.channel.AppMethods
 import io.github.evgeniytsupikov.purpose.channel.DebugMethods
 import io.github.evgeniytsupikov.purpose.channel.JournalMethods
 import io.github.evgeniytsupikov.purpose.channel.NativeChannel
+import io.github.evgeniytsupikov.purpose.channel.SettingsMethods
 
 /** The Flutter UI. Talks to the native part only through [NativeChannel]. */
 class MainActivity : FlutterActivity() {
@@ -17,6 +18,7 @@ class MainActivity : FlutterActivity() {
             listOf(
                 AppMethods.handlers(this),
                 JournalMethods.handlers(this),
+                SettingsMethods.handlers(this),
                 DebugMethods.handlers(),
             ),
         )

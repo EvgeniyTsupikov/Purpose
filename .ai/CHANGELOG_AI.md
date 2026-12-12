@@ -2,6 +2,16 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 00:55 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner's request (screenshot with a 0/1 switch next to the title): master on/off switch. `core/settings/SettingsStore.kt` (SharedPreferences, key `enabled`), the service reads `settings = SettingsStore::current` on every event. New channel group `SettingsMethods` with `setPurposeEnabled`; `getStatus` returns `purposeEnabled`. `SessionEngine.onDisabled()` = `suspendAll()` (shared with `onScreenOff`): sessions pause, Entry/Check close. Journal event types `purpose_on` / `purpose_off`. Flutter: `Switch` in the app bar, status card state «Purpose выключен» (orange), «Открыть Instagram» hidden while off. Version 0.3.0. Decided myself: the accessibility service itself cannot be switched by the app (Android forbids it without `WRITE_SECURE_SETTINGS`), so the switch is Purpose's own setting.
+- **Files:** `android/.../core/settings/SettingsStore.kt` (new), `android/.../channel/SettingsMethods.kt` (new), `android/.../channel/AppMethods.kt`, `android/.../MainActivity.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/.../session/SessionEngine.kt`, `android/.../journal/EventType.kt`, `android/app/src/test/.../session/SessionEngineTest.kt`, `lib/features/home/` (home_page, home_api, service_status, widgets/status_card), `lib/features/journal/journal_labels.dart`, `test/features/home/home_page_test.dart`, `test/support/fake_native.dart`, `pubspec.yaml`, `CHANGELOG.md`, `CLAUDE.md`, `STRUCTURE.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *What worked:* analyze clean; Flutter 13/13 (+2); Kotlin 38/38 (+6 switch tests); structure check OK. Not checked on the phone.
+
+---
+
 ## 2026-12-13 00:35 CET
 
 - **AI agent and version:** Claude Code

@@ -20,7 +20,8 @@ import java.util.UUID
  * - the Check screen when active time reaches the limit: `done`, `distracted` or +minutes;
  * - ignoring the Check screen ("Back"): it repeats after M minutes, K times in a row — `kicked`;
  * - screen off counts as leaving the app; unlocking returns to the app that was on screen
- *   ([onScreenOff], [onUnlocked]).
+ *   ([onScreenOff], [onUnlocked]);
+ * - the master switch off ([PurposeSettings.enabled], [onDisabled]): nothing is shown.
  *
  * Pure Kotlin (no Android imports) — covered by unit tests. All calls come on one thread.
  */
@@ -68,6 +69,21 @@ class SessionEngine(
     fun onScreenOff() {
         if (screenOffApp == null) screenOffApp = lastApp ?: NOTHING
         log("screen off (on screen: $lastApp)")
+        suspendAll()
+    }
+
+    /**
+     * Purpose was switched off (master switch): like leaving the app — sessions pause and the
+     * Entry and Check screens close. While off, [onAppOnScreen] shows nothing; a paused session
+     * continues if the user comes back within N after switching on again.
+     */
+    fun onDisabled() {
+        log("Purpose switched off")
+        suspendAll()
+    }
+
+    /** Pause every session, close the Entry and Check screens, forget what is on screen. */
+    private fun suspendAll() {
         val now = clock.elapsedMs()
         for (session in sessions.values) if (!session.isPaused) pause(session, now)
         if (entryFor != null) {

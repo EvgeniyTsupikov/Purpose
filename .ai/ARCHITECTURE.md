@@ -63,6 +63,7 @@ Why not a shared database file: Flutter (sqflite/drift) and the service would wr
 - Active time: `SystemClock.elapsedRealtime()` (independent of clock changes), pauses do not count.
 - Pause: the app left the screen; back within ≤ N minutes — the same session; otherwise it is closed as `left` (with `endedAt` = the moment of leaving).
 - Sessions are kept separately per tracked app.
+- **Master switch** (switch in the Flutter app bar → `setPurposeEnabled` → `SettingsStore.enabled` in SharedPreferences; `PurposeSettings.enabled`). The accessibility service stays on (an app cannot switch its own accessibility service); Purpose just shows nothing. Switching off = like leaving: sessions pause, the Entry and Check screens close (`SessionEngine.onDisabled`). Switching on: nothing happens at once; the next opening of a tracked app continues a session paused less than N ago, otherwise asks again. Journal events `purpose_off` / `purpose_on`.
 - **Screen off = leaving the app** (`ScreenStateReceiver`, `ACTION_SCREEN_OFF`): sessions pause, the Entry and Check screens close. Coming back = `ACTION_USER_PRESENT` (unlocked) or `ACTION_SCREEN_ON` without a locked keyguard: the engine returns to the app that was on screen (a window event may not come after unlocking), unless a window event already said what is on screen. Locked longer than N — the session is closed as `left`, the Entry screen shows. A Check screen that was due shows again after unlocking (not counted as ignored).
 - These rules are covered by `android/app/src/test/.../session/SessionEngineTest.kt`.
 

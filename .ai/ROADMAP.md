@@ -32,7 +32,7 @@ Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not sta
 
 ## Stage 3 — journal and settings `[ ]`
 
-- [ ] Settings in SharedPreferences + channel methods; applied at once.
+- [ ] Settings in SharedPreferences + channel methods; applied at once. (Started: the master on/off switch, `SettingsStore`, `setPurposeEnabled` — 0.3.0.)
 - [ ] Picking tracked apps from the installed ones.
 - [x] Journal screen: Sessions and Events tabs (done before stage 3 at the owner's request).
 - [ ] Home screen (today), settings (spec, section 5).

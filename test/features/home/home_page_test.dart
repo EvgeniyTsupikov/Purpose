@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:purpose/app.dart';
 import 'package:purpose/core/native/purpose_channel.dart';
 
@@ -52,5 +53,27 @@ void main() {
       'packageName': 'com.instagram.android',
       'resetSession': true,
     });
+  });
+
+  testWidgets('the switch turns Purpose off', (tester) async {
+    final calls = fakeNative(enabled: true);
+    await pumpApp(tester);
+    await tester.tap(find.byKey(const Key('purposeSwitch')));
+    await tester.pumpAndSettle();
+    final set = calls.singleWhere((c) => c.method == 'setPurposeEnabled');
+    expect(set.arguments, {'enabled': false});
+    expect(find.text('Purpose выключен'), findsOneWidget);
+    expect(find.text('Открыть Instagram'), findsNothing);
+  });
+
+  testWidgets('the switch turns Purpose back on', (tester) async {
+    final calls = fakeNative(enabled: true, purposeEnabled: false);
+    await pumpApp(tester);
+    expect(find.text('Purpose выключен'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('purposeSwitch')));
+    await tester.pumpAndSettle();
+    final set = calls.singleWhere((c) => c.method == 'setPurposeEnabled');
+    expect(set.arguments, {'enabled': true});
+    expect(find.text('Purpose работает'), findsOneWidget);
   });
 }

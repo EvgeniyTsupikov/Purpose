@@ -28,7 +28,8 @@ Kotlin: `channel/` (one file per method group). Dart: `lib/core/native/purpose_c
 
 | Method | Arguments | Answer | Since stage | Kotlin group / Dart API |
 |---|---|---|---|---|
-| `getStatus` | — | `{accessibilityEnabled: bool, serviceRunning: bool, versionName: String, versionCode: int}` | 1 | `AppMethods` / `HomeApi` |
+| `getStatus` | — | `{accessibilityEnabled: bool, serviceRunning: bool, purposeEnabled: bool, versionName: String, versionCode: int}` (`purposeEnabled` — the master switch) | 1 | `AppMethods` / `HomeApi` |
+| `setPurposeEnabled` | `{enabled: bool}` | `null`. Master switch (app bar): off — Purpose shows nothing, running sessions pause, open screens close; stored in SharedPreferences | 2 | `SettingsMethods` / `HomeApi` |
 | `openAccessibilitySettings` | — | `null`. Opens the Purpose service's own page (Android 11+ `ACTION_ACCESSIBILITY_DETAILS_SETTINGS`), else the accessibility list with Purpose highlighted | 1 | `AppMethods` / `HomeApi` |
 | `openAppInfo` | — | `null` (App info screen — for "Allow restricted settings") | 1 | `AppMethods` / `HomeApi` |
 | `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false` if the app is not installed. `resetSession` forgets its session so the Entry screen appears | 1 | `AppMethods` / `HomeApi` |

@@ -20,7 +20,7 @@ class SessionEngineTest {
     }
     private val store = FakeSessionStore()
     private val events = FakeEventLog()
-    private val settings = PurposeSettings(trackedPackages = setOf(APP))
+    private var settings = PurposeSettings(trackedPackages = setOf(APP))
     private val engine = SessionEngine(
         host = host,
         filter = filter,
@@ -230,6 +230,75 @@ class SessionEngineTest {
         time.advance(5 * 60_000L)
         open(OTHER)
         assertTrue("hideCheck" in host.calls)
+    }
+
+    // --- Master switch ---
+
+    private fun switchOff() {
+        settings = settings.copy(enabled = false)
+        engine.onDisabled()
+    }
+
+    @Test
+    fun `switched off - tracked app shows nothing`() {
+        switchOff()
+        open(APP)
+        assertTrue(host.calls.isEmpty())
+        assertTrue(events.types.isEmpty())
+    }
+
+    @Test
+    fun `switching off pauses the session and hides the Check screen`() {
+        startSession(minutes = 5)
+        time.advance(5 * 60_000L)
+        assertEquals("showCheck:$APP", host.calls.last())
+        switchOff()
+        assertEquals("hideCheck", host.calls.last())
+        assertNull(time.pendingInMs)
+        assertTrue(EventType.APP_LEFT in events.types)
+    }
+
+    @Test
+    fun `switching off closes the Entry screen`() {
+        open(APP)
+        switchOff()
+        assertEquals(listOf("showEntry:$APP", "hideEntry"), host.calls)
+    }
+
+    @Test
+    fun `the timer does not run while switched off`() {
+        startSession(minutes = 5)
+        time.advance(60_000L)
+        switchOff()
+        open(OTHER) // Purpose itself is on screen
+        open(APP)
+        time.advance(10 * 60_000L)
+        assertFalse(host.calls.any { it.startsWith("showCheck") })
+    }
+
+    @Test
+    fun `switched on again - the app asks again after N`() {
+        startSession()
+        switchOff()
+        open(OTHER)
+        time.advance(settings.pauseThresholdMinutes * 60_000L + 1)
+        settings = settings.copy(enabled = true)
+        open(APP)
+        assertEquals(Outcome.LEFT, store.only.outcome)
+        assertEquals("showEntry:$APP", host.calls.last())
+    }
+
+    @Test
+    fun `switched on again within N - the session continues`() {
+        startSession(minutes = 5)
+        time.advance(60_000L)
+        switchOff()
+        open(OTHER)
+        time.advance(60_000L)
+        settings = settings.copy(enabled = true)
+        open(APP)
+        assertEquals(4 * 60_000L, time.pendingInMs)
+        assertEquals(1, host.calls.count { it.startsWith("showEntry") })
     }
 
     // --- Screen off ---

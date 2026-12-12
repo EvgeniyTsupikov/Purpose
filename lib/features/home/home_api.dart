@@ -10,6 +10,10 @@ class HomeApi {
   Future<ServiceStatus> getStatus() async =>
       ServiceStatus.fromMap(await _channel.callMap('getStatus'));
 
+  /// The master switch: false — Purpose shows nothing (sessions pause).
+  Future<void> setPurposeEnabled(bool enabled) =>
+      _channel.call<void>('setPurposeEnabled', {'enabled': enabled});
+
   /// Opens the Purpose service's own settings page (its on/off switch);
   /// falls back to the accessibility list on phones that refuse.
   Future<void> openAccessibilitySettings() =>

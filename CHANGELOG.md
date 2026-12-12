@@ -8,6 +8,11 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-13
+
+### Added
+- On/off switch next to the «Purpose» title: switched off, Purpose shows nothing (the Entry and Check screens close, the timer stops) while the accessibility service stays on; switched back on, it works again. The journal records «Purpose выключен» / «Purpose включён».
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
