@@ -103,6 +103,8 @@ class FakeSessionStore : SessionStore {
         var endedAt: Long? = null,
         val extensions: MutableList<Int> = mutableListOf(),
         var ignoredCount: Int = 0,
+        val appName: String = "",
+        val startedAt: Long = 0,
     )
 
     val rows = linkedMapOf<String, Row>()
@@ -116,7 +118,7 @@ class FakeSessionStore : SessionStore {
         skipped: Boolean,
         startedAt: Long,
     ) {
-        rows[id] = Row(id, appPackage, intent, plannedMinutes, skipped)
+        rows[id] = Row(id, appPackage, intent, plannedMinutes, skipped, appName = appName, startedAt = startedAt)
     }
 
     override fun updateProgress(id: String, activeSeconds: Long, lastSeenAt: Long) {
@@ -142,7 +144,20 @@ class FakeSessionStore : SessionStore {
         rows.getValue(id).ignoredCount = count
     }
 
-    override fun closeOrphans() = 0
+    override fun openSessions() = rows.values.filter { it.outcome == null }.map {
+        OpenSession(
+            id = it.id,
+            appPackage = it.appPackage,
+            appName = it.appName,
+            intent = it.intent,
+            plannedMinutes = it.plannedMinutes,
+            extensions = it.extensions.toList(),
+            startedAt = it.startedAt,
+            lastSeenAt = it.endedAt,
+            activeSeconds = it.activeSeconds,
+            ignoredCount = it.ignoredCount,
+        )
+    }
     override fun list(limit: Int) = emptyList<Map<String, Any?>>()
 
     val only: Row get() = rows.values.single()

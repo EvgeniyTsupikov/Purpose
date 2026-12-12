@@ -8,6 +8,12 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-13
+
+### Added
+- YouTube is tracked by default, next to Instagram.
+- A session survives a restart of the service (the phone killed it, the app was updated, the phone rebooted): coming back within 5 minutes continues it without the Entry screen; later — it is closed as «ушёл» at the moment you left. Based on the friend's patch.
+
 ## [0.3.0] - 2026-12-13
 
 ### Added

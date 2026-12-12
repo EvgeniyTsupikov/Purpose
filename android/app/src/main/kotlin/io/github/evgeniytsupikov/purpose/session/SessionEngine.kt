@@ -21,6 +21,7 @@ import java.util.UUID
  * - ignoring the Check screen ("Back"): it repeats after M minutes, K times in a row — `kicked`;
  * - screen off counts as leaving the app; unlocking returns to the app that was on screen
  *   ([onScreenOff], [onUnlocked]);
+ * - sessions survive a service restart within N ([restore]);
  * - the master switch off ([PurposeSettings.enabled], [onDisabled]): nothing is shown.
  *
  * Pure Kotlin (no Android imports) — covered by unit tests. All calls come on one thread.
@@ -49,6 +50,51 @@ class SessionEngine(
 
     /** App that was on screen when the screen went off; null — the screen is on. */
     private var screenOffApp: String? = null
+
+    /**
+     * Pick up sessions left open by a previous run of the service (killed process, app update,
+     * reboot). The gap is measured in wall time from the last save: up to N — the session
+     * continues paused (as if the user had left the app then), longer, a test session or a
+     * clock that went backwards — closed as `left` at the last known moment.
+     * Call once, before any window event. Returns (continued, closed).
+     */
+    fun restore(open: List<OpenSession>): Pair<Int, Int> {
+        val now = clock.elapsedMs()
+        val wall = clock.wallMs()
+        val thresholdMs = settings().pauseThresholdMs
+        var continued = 0
+        var closed = 0
+        for (row in open) {
+            val lastSeen = row.lastSeenAt ?: row.startedAt
+            val gap = wall - lastSeen
+            val duplicate = sessions[row.appPackage]
+            if (row.intent == TEST_INTENT || gap < 0 || gap > thresholdMs) {
+                recorder.closedOnRestore(row, lastSeen)
+                closed++
+                continue
+            }
+            if (duplicate != null) { // never expected: keep the newest (rows come oldest first)
+                closeQuietly(duplicate, Outcome.LEFT, duplicate.leftAtWall ?: wall)
+                continued--
+                closed++
+            }
+            val session = Session(
+                id = row.id,
+                packageName = row.appPackage,
+                appName = row.appName,
+                intent = row.intent,
+                test = false,
+                checkDueActiveMs = (row.plannedMinutes + row.extensions.sum()) * MINUTE_MS,
+                resumedAt = null,
+            )
+            session.restorePaused(row.activeSeconds * 1000, leftAt = now - gap, leftAtWall = lastSeen)
+            session.ignoredCount = row.ignoredCount
+            sessions[row.appPackage] = session
+            continued++
+        }
+        log("restored: $continued continue, $closed closed")
+        return continued to closed
+    }
 
     fun onWindowChanged(packageName: String, className: String?) {
         if (filter.isTransient(packageName, className)) return

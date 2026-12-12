@@ -59,6 +59,12 @@ class SessionRecorder(
         event(EventType.SESSION_RESET, session, at)
     }
 
+    /** A session from before a service restart could not continue: closed as `left` at [endedAt]. */
+    fun closedOnRestore(open: OpenSession, endedAt: Long) {
+        sessions.close(open.id, Outcome.LEFT, endedAt, open.activeSeconds)
+        events.add(EventType.SESSION_ENDED, endedAt, open.appPackage, open.appName, open.id, Outcome.LEFT.code)
+    }
+
     /** The service stops: close quietly, without a feed entry (the "service stopped" event says it all). */
     fun closedOnShutdown(session: Session, endedAt: Long, activeSeconds: Long) =
         sessions.close(session.id, Outcome.LEFT, endedAt, activeSeconds)

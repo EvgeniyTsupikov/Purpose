@@ -54,25 +54,34 @@ class SqliteSessionStore(private val db: PurposeDatabase) : SessionStore {
 
     override fun setIgnoredCount(id: String, count: Int) = update(id) { put("ignored_count", count) }
 
-    override fun closeOrphans(): Int {
-        val closed = db.writableDatabase.update(
-            TABLE,
-            ContentValues().apply { put("outcome", Outcome.LEFT.code) },
-            "outcome IS NULL",
-            null,
-        )
-        db.writableDatabase.execSQL(
-            "UPDATE $TABLE SET ended_at = started_at + active_seconds * 1000 WHERE ended_at IS NULL",
-        )
-        return closed
-    }
+    override fun openSessions(): List<OpenSession> =
+        db.readableDatabase.query(TABLE, null, "outcome IS NULL", null, null, null, "started_at ASC")
+            .use { c ->
+                buildList {
+                    while (c.moveToNext()) {
+                        add(
+                            OpenSession(
+                                id = c.stringOrNull("id") ?: continue,
+                                appPackage = c.stringOrNull("app_package") ?: continue,
+                                appName = c.stringOrNull("app_name") ?: "",
+                                intent = c.stringOrNull("intent") ?: "",
+                                plannedMinutes = (c.longOrNull("planned_minutes") ?: 0L).toInt(),
+                                extensions = c.intList("extensions"),
+                                startedAt = c.longOrNull("started_at") ?: 0L,
+                                lastSeenAt = c.longOrNull("ended_at"),
+                                activeSeconds = c.longOrNull("active_seconds") ?: 0L,
+                                ignoredCount = (c.longOrNull("ignored_count") ?: 0L).toInt(),
+                            ),
+                        )
+                    }
+                }
+            }
 
     override fun list(limit: Int): List<Map<String, Any?>> =
         db.readableDatabase.query(TABLE, null, null, null, null, null, "started_at DESC", limit.toString())
             .use { c ->
                 buildList {
                     while (c.moveToNext()) {
-                        val extensions = JSONArray(c.stringOrNull("extensions") ?: "[]")
                         add(
                             mapOf(
                                 "id" to c.stringOrNull("id"),
@@ -80,7 +89,7 @@ class SqliteSessionStore(private val db: PurposeDatabase) : SessionStore {
                                 "appName" to c.stringOrNull("app_name"),
                                 "intent" to c.stringOrNull("intent"),
                                 "plannedMinutes" to c.longOrNull("planned_minutes"),
-                                "extensions" to List(extensions.length()) { extensions.getInt(it) },
+                                "extensions" to c.intList("extensions"),
                                 "startedAt" to c.longOrNull("started_at"),
                                 "endedAt" to c.longOrNull("ended_at"),
                                 "activeSeconds" to c.longOrNull("active_seconds"),
@@ -95,6 +104,11 @@ class SqliteSessionStore(private val db: PurposeDatabase) : SessionStore {
 
     private fun update(id: String, values: ContentValues.() -> Unit) {
         db.writableDatabase.update(TABLE, ContentValues().apply(values), "id = ?", arrayOf(id))
+    }
+
+    private fun android.database.Cursor.intList(column: String): List<Int> {
+        val array = JSONArray(stringOrNull(column) ?: "[]")
+        return List(array.length()) { array.getInt(it) }
     }
 
     private companion object {

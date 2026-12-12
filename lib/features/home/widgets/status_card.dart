@@ -28,7 +28,7 @@ class StatusCard extends StatelessWidget {
       ),
       ServiceStatus(active: true) => (
         'Purpose работает',
-        'Открой Instagram — появится экран «Вход».',
+        'Открой Instagram или YouTube — появится экран «Вход».',
       ),
       _ => (
         'Служба выключена',

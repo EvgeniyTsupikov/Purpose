@@ -21,7 +21,7 @@ class SessionEngineTest {
     private val store = FakeSessionStore()
     private val events = FakeEventLog()
     private var settings = PurposeSettings(trackedPackages = setOf(APP))
-    private val engine = SessionEngine(
+    private var engine = SessionEngine(
         host = host,
         filter = filter,
         recorder = SessionRecorder(store, events),
@@ -230,6 +230,80 @@ class SessionEngineTest {
         time.advance(5 * 60_000L)
         open(OTHER)
         assertTrue("hideCheck" in host.calls)
+    }
+
+    // --- Restore after a service restart ---
+
+    /** The process dies without release(); a new engine starts on the same journal. */
+    private fun restart(): Pair<Int, Int> {
+        time.cancel()
+        engine = SessionEngine(host, filter, SessionRecorder(store, events), { settings }, time, time)
+        return engine.restore(store.openSessions())
+    }
+
+    @Test
+    fun `a paused session continues after a restart within N`() {
+        startSession(minutes = 5)
+        time.advance(2 * 60_000L)
+        open(OTHER)
+        time.advance(60_000L)
+        assertEquals(1 to 0, restart())
+        open(APP)
+        assertEquals(1, host.calls.count { it.startsWith("showEntry") })
+        assertEquals(3 * 60_000L, time.pendingInMs)
+        assertEquals(EventType.APP_RETURNED, events.types.last())
+        assertNull(store.only.outcome)
+    }
+
+    @Test
+    fun `a session away longer than N is closed as left after a restart`() {
+        startSession()
+        time.advance(60_000L)
+        open(OTHER)
+        val lastSeen = store.only.endedAt
+        time.advance(settings.pauseThresholdMinutes * 60_000L + 1)
+        assertEquals(0 to 1, restart())
+        assertEquals(Outcome.LEFT, store.only.outcome)
+        assertEquals(lastSeen, store.only.endedAt)
+        assertEquals(60L, store.only.activeSeconds)
+        open(APP)
+        assertEquals("showEntry:$APP", host.calls.last())
+    }
+
+    @Test
+    fun `a session never paused restarts from its start`() {
+        startSession(minutes = 5)
+        time.advance(60_000L) // the active minute was never saved
+        restart()
+        open(APP)
+        assertEquals(5 * 60_000L, time.pendingInMs)
+    }
+
+    @Test
+    fun `extensions and ignores survive a restart`() {
+        startSession(minutes = 5)
+        time.advance(5 * 60_000L)
+        host.answerCheck(CheckResult.Extend(5))
+        time.advance(60_000L)
+        open(OTHER)
+        restart()
+        open(APP)
+        assertEquals(4 * 60_000L, time.pendingInMs)
+        assertEquals(listOf(5), store.only.extensions)
+    }
+
+    @Test
+    fun `a test session is closed on restart`() {
+        open(APP)
+        engine.onEntryResult(APP, EntryResult.Test)
+        open(OTHER)
+        assertEquals(0 to 1, restart())
+        assertEquals(Outcome.LEFT, store.only.outcome)
+    }
+
+    @Test
+    fun `restart with nothing open restores nothing`() {
+        assertEquals(0 to 0, restart())
     }
 
     // --- Master switch ---
