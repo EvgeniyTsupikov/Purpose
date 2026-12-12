@@ -1,6 +1,6 @@
 # Purpose — memo for Claude
 
-**First read `.ai/CONTEXT.md`** — working rules, the change log (`.ai/CHANGELOG_AI.md`) and how the project works (`.ai/ARCHITECTURE.md`). **Before touching code, check `STRUCTURE.md`** — where every file lives and where new code goes; keep it up to date. Spec — `PURPOSE_SPEC.md`, stages — `.ai/ROADMAP.md`.
+**First read `.ai/CONTEXT.md`** — working rules, the change log (`.ai/CHANGELOG_AI.md`) and how the project works (`.ai/ARCHITECTURE.md`). **Before touching code, check `STRUCTURE.md`** — where every file lives and where new code goes; keep it up to date. Spec — `PURPOSE_SPEC.md`, stages — `.ai/ROADMAP.md`. Branches, PRs into `beta`, commit rules — `CONTRIBUTING.md`. License — GPL-3.0.
 
 ## Architecture in two lines
 

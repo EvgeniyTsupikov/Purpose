@@ -21,6 +21,8 @@ The map of the repository: what every folder and file is for, and where new code
 ├─ PURPOSE_SPEC.md       product spec (source of requirements; the owner's document, in Russian)
 ├─ README.md             what the app is, how to build and install it
 ├─ CHANGELOG.md          user-facing release history (Keep a Changelog)
+├─ CONTRIBUTING.md       how to work in the repo: branches, PRs into beta, checks, commit rules
+├─ LICENSE               GPL-3.0 (full text)
 ├─ .ai/                  AI assistant docs (see below)
 ├─ lib/                  Flutter UI (Dart)
 ├─ test/                 Flutter tests, mirroring lib/
@@ -155,7 +157,7 @@ test/
 |---|---|
 | `tool/kotlin_check.sh` | compiles Kotlin and runs the Kotlin unit tests without the Android SDK (AI cloud sessions) |
 | `tool/structure_check.sh` | soft check: lists source files not named in this document (warning only) |
-| `.github/workflows/ci.yml` | analyze, Flutter tests, structure check (warning), APK build, Kotlin unit tests, publish the `dev` pre-release |
+| `.github/workflows/ci.yml` | analyze, Flutter tests, structure check (warning), APK build, Kotlin unit tests, publish test APKs: `beta` → `dev` pre-release, other branches (not `main`) → `branch-<name>` pre-release |
 
 ## Where new things go
 

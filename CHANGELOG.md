@@ -8,7 +8,11 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
 ### Added
+- The project is licensed under GPL-3.0 (`LICENSE`); `CONTRIBUTING.md` describes how to work in the repository.
+- Test APK of every branch at a permanent link (`branch-<name>` pre-release); `dev` now follows the `beta` branch.
 - Version and build number on the home screen.
 - Accessibility service: when Instagram opens, the Entry screen («Зачем?») appears over it — a task and a time limit (5 / 15 / 30 min), Start, Skip. Back returns to the home screen.
 - Coming back to Instagram within 5 minutes does not show the Entry screen again.

@@ -18,7 +18,30 @@ Before any task:
 - Everything inside the project files is **English**: code, comments, debug log messages, docs, commit messages.
 - **User-facing texts are Russian**: UI strings, journal event details, accessibility service description. Keep them as they are.
 - `PURPOSE_SPEC.md` is the owner's spec and stays in its original language.
-- The conversation with the owner is in Russian.
+- The conversation with the owner is in Russian. Everything that goes into git is English (owner's decision, 2026-12-13).
+
+## Working with the owner (permanent rules, 2026-12-13)
+
+- Address the owner as «Мастер Евгений». Write in Russian, short and to the point.
+- If the owner is wrong, say so and explain why.
+- Ask only about the owner's decisions: license, appearance, priorities, irreversible actions. Decide the rest yourself and report what you chose.
+- When the owner has to do something, give a direct link.
+- Propose ideas as a list; implement only what the owner picks.
+- At the end of each task, briefly: what was done, how it was checked, the PR link and (after CI) the test build link. Say honestly what failed or was skipped.
+- Never ask for secrets (keys, passwords, tokens) in the chat. Secrets live only in CI secrets, and the owner adds them himself.
+- Never disclose the owner's e-mail or personal data in external requests or in code.
+
+## Git workflow (permanent rules, 2026-12-13)
+
+Details for all contributors — `CONTRIBUTING.md`.
+
+- Work in your own branch (AI: `claude/<topic>`), send changes via a PR into **`beta`**. `main` is updated from `beta` by the owner.
+- Before each task, pull the fresh base branch (`git fetch origin beta`).
+- Never force-push; never rewrite the history of `main` or `beta`.
+- Every commit message and every PR description has this line before the service lines (Co-Authored-By etc.):
+  `Под руководством и управлением EvgeniyTsupikov https://evgeniy-tsupikov.com/`
+- PR description: what was done, how it was checked (analysis, tests), version.
+- After opening a PR, watch CI: if it fails, fix it; if it passes, give the owner the test build link.
 
 ## Glossary
 
@@ -45,7 +68,15 @@ Details — `.ai/ARCHITECTURE.md`. In short:
 - A new `MethodChannel` method — describe it right away in the table in `CLAUDE.md` (name, arguments, answer).
 - Session rules change → update `SessionEngineTest.kt`.
 - After any project change, update `.ai/CHANGELOG_AI.md`; when a stage closes — `.ai/ROADMAP.md`; when files are added/moved/removed — `STRUCTURE.md`.
-- If a change is visible to the user or matters for a release, add an item to `## [Unreleased]` in `CHANGELOG.md` (subsections Added, Changed, Fixed, Removed). Do not set a version or tag without an explicit request.
+- If a change is visible to the user or matters for a release, add an item to `CHANGELOG.md` (subsections Added, Changed, Fixed, Removed).
+- Bump `version` in `pubspec.yaml` on every app change: a fix → patch (0.2.0 → 0.2.1), a feature → minor (0.2.0 → 0.3.0); stay on 0.x. Move the `[Unreleased]` items under the new version heading. Git tags only on the owner's request.
+- On changes also update `README.md`, `STRUCTURE.md` (new files), this file (new rules) and `.ai/CHANGELOG_AI.md` (with date and time).
+- Write tests for every new feature. Before every commit `flutter analyze`, `flutter test` and `tool/kotlin_check.sh` are green.
+- If a test unrelated to your change fails, find out why (does it fail without your change?) and fix it honestly. Never disable or skip tests to get CI green.
+- Do not format the whole project; touch only your own files.
+- Identifiers in English.
+- UI strings: Russian for now. Planned rule — all UI strings in localization, translated into every project language (the language list is the owner's decision, not confirmed yet).
+- New dependencies must be compatible with the project license **GPL-3.0** (`LICENSE`).
 - Flutter code imports `package:material_ui/material_ui.dart` (in Flutter 3.50 `package:flutter/material.dart` is deprecated).
 
 ## Checking changes
@@ -54,7 +85,7 @@ Details — `.ai/ARCHITECTURE.md`. In short:
 - `tool/structure_check.sh` — every source file is named in `STRUCTURE.md`. CI runs it as a warning only (owner's choice, 2026-12-04): fix the warnings in the same change.
 - Kotlin: `tool/kotlin_check.sh` — compiles Kotlin and runs the Kotlin unit tests without the Android SDK (in the AI cloud environment dl.google.com is blocked and `flutter build apk` does not work locally). Warnings are errors. **Caveat:** it compiles against Robolectric `android-all`, which includes hidden (`@hide`) APIs; the real SDK in CI does not. Do not use constants/methods missing from the public docs (2026-12-05: `Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS` broke build 23).
 - The version on the home screen: `version` from `pubspec.yaml`, build number = CI run number (`--build-number`), commit (`--dart-define=PURPOSE_COMMIT`). The owner refers to a build by this line.
-- The full APK build is CI (`.github/workflows/ci.yml`); it also runs the Kotlin unit tests through Gradle. A push to `main` or `claude/**` recreates the `dev` pre-release with `purpose-dev.apk`; permanent link for the owner: https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk. CI moves the `dev` tag — never use it for real releases.
+- The full APK build is CI (`.github/workflows/ci.yml`); it also runs the Kotlin unit tests through Gradle. A push to `beta` recreates the `dev` pre-release with `purpose-dev.apk` (https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk); a push to any other branch except `main` recreates `branch-<name>` with `purpose-<name>.apk` (`<name>` = branch name, `/` etc. → `-`; the CI log prints the link). CI moves these tags — never use them for real releases.
 - If something is wrong on the phone, ask the owner to open «Журнал отладки» (button on the home screen), tap «Копировать» and send the log.
 - The owner checks service and screen behaviour on the phone (Samsung Galaxy S23 Ultra). After each stage — a short instruction: how to build, install, what to check.
 
@@ -62,6 +93,7 @@ Details — `.ai/ARCHITECTURE.md`. In short:
 
 - Never commit SSH keys, keystores, `key.properties`, tokens, passwords or `.env` files — neither in code nor in the log.
 - Check `git status` before committing; do not blindly `git add .`.
+- User data (task texts, journal) never leaves the device and never goes into logs; processing happens on the device.
 - CI secrets live only in GitHub Secrets (names as in CJ: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`; key alias — `upload`).
 
 ## Log hygiene

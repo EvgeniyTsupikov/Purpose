@@ -2,6 +2,17 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 00:21 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Repository cleanup approved by the owner. Permanent rules from the owner's AI template written into `.ai/CONTEXT.md` (sections "Working with the owner", "Git workflow"; versioning, tests, formatting, license compatibility, privacy); chat Russian, git English. GPL-3.0 `LICENSE` (FSF text), `CONTRIBUTING.md` (branches `main`/`beta`/own, PRs into `beta`, checks, versions). Version 0.1.0 → 0.2.0, `CHANGELOG.md` section `[0.2.0]`. CI: `dev` pre-release now follows `beta`; any other branch except `main` gets its own `branch-<name>` pre-release with `purpose-<name>.apk`; the link is printed as a notice; `main` publishes nothing yet.
+- **Files:** `LICENSE` (new), `CONTRIBUTING.md` (new), `.ai/CONTEXT.md`, `.github/workflows/ci.yml`, `pubspec.yaml`, `CHANGELOG.md`, `README.md`, `CLAUDE.md`, `STRUCTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the session cannot call GitHub's `licenses` API (repository-scoped access), so the license text was taken from the system copy `/usr/share/common-licenses/GPL-3` (identical FSF text).
+  - *What worked:* analyze, Flutter tests, `tool/kotlin_check.sh`, `tool/structure_check.sh` — see the PR.
+
+---
+
 ## 2026-12-05 08:56 CET
 
 - **AI agent and version:** Claude Code
