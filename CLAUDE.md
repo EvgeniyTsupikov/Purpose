@@ -39,6 +39,9 @@ Kotlin: `channel/` (one file per method group). Dart: `lib/core/native/purpose_c
 | `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false` if the app is not installed. `resetSession` forgets its session so the Entry screen appears | 1 | `AppMethods` / `HomeApi` |
 | `getSessions` | `{limit: int}` (default 200), `since: int?` (epoch ms — only sessions started from then; home «Сегодня») | `List<Map>` — sessions, newest first; fields as in the spec, section 6 (`startedAt`/`endedAt` — epoch ms, `outcome` = null while running) | 2 | `JournalMethods` / `JournalApi` |
 | `getEvents` | `{limit: int}` (default 500) | `List<Map>` — feed: `{at, type, appPackage, appName, sessionId, details}`, newest first; types — `journal/EventType.kt` | 2 | `JournalMethods` / `JournalApi` |
+| `shareExport` | — | `null`; system Share with the export JSON as text. Error `too_big` — journal over ~400 KB (use save) | 4 | `ExportMethods` / `ExportApi` |
+| `saveExport` | — | `bool` — saved via the system "Save as"; `false` — cancelled | 4 | `ExportMethods` / `ExportApi` |
+| `importFile` | — | `{imported: int, skipped: int, settingsApplied: bool}`, `null` — cancelled. Error `import` with a user-facing message — not a Purpose file / broken. Format — `docs/export-format.md` | 4 | `ExportMethods` / `ExportApi` |
 | `getDebugLog` | — | `List<String>` — debug log, newest first | 1 | `DebugMethods` / `DebugLogApi` |
 | `clearDebugLog` | — | `null` | 1 | `DebugMethods` / `DebugLogApi` |
 

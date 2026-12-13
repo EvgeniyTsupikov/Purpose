@@ -4,6 +4,7 @@ import io.github.evgeniytsupikov.purpose.check.CheckResult
 import io.github.evgeniytsupikov.purpose.core.time.Clock
 import io.github.evgeniytsupikov.purpose.core.time.OneShotTimer
 import io.github.evgeniytsupikov.purpose.detection.WindowFilter
+import io.github.evgeniytsupikov.purpose.export.ImportedSession
 import io.github.evgeniytsupikov.purpose.journal.EventLog
 
 /** Manual time: [advance] moves both clocks and fires the timer when due. */
@@ -119,6 +120,17 @@ class FakeSessionStore : SessionStore {
         startedAt: Long,
     ) {
         rows[id] = Row(id, appPackage, intent, plannedMinutes, skipped, appName = appName, startedAt = startedAt)
+    }
+
+    override fun insertImported(session: ImportedSession): Boolean {
+        if (session.id in rows) return false
+        rows[session.id] = Row(
+            session.id, session.appPackage, session.intent, session.plannedMinutes, session.skipped,
+            outcome = session.outcome, activeSeconds = session.activeSeconds, endedAt = session.endedAt,
+            extensions = session.extensions.toMutableList(), ignoredCount = session.ignoredCount,
+            appName = session.appName, startedAt = session.startedAt,
+        )
+        return true
     }
 
     override fun updateProgress(id: String, activeSeconds: Long, lastSeenAt: Long) {

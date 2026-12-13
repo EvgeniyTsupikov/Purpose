@@ -21,4 +21,5 @@ object EventType {
     const val APP_RETURNED = "app_returned"
     const val SESSION_ENDED = "session_ended"
     const val SESSION_RESET = "session_reset"
+    const val DATA_IMPORTED = "data_imported"
 }

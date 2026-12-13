@@ -42,6 +42,13 @@ List<MethodCall> fakeNative({
           'getDebugLog' => ['12:00:00.000 [event] com.instagram.android / X'],
           'openApp' => true,
           'openBatterySettings' => true,
+          'shareExport' => null,
+          'saveExport' => true,
+          'importFile' => {
+            'imported': 3,
+            'skipped': 1,
+            'settingsApplied': true,
+          },
           'getSettings' => {
             ...settings,
             'enabled': switchOn,

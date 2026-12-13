@@ -74,4 +74,6 @@ flutter {
 dependencies {
     // Unit tests of the pure-Kotlin session logic (android/app/src/test).
     testImplementation("junit:junit:4.13.2")
+    // The real org.json for unit tests (android.jar has only stubs). Public domain since 20231013.
+    testImplementation("org.json:json:20240303")
 }

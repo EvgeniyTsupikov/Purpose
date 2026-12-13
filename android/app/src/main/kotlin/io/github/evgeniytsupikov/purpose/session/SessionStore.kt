@@ -1,5 +1,7 @@
 package io.github.evgeniytsupikov.purpose.session
 
+import io.github.evgeniytsupikov.purpose.export.ImportedSession
+
 /** Persistent session journal (spec, section 6). Implementation: [SqliteSessionStore]. */
 interface SessionStore {
     fun insert(
@@ -27,6 +29,9 @@ interface SessionStore {
      * oldest first. [SessionEngine.restore] continues or closes them.
      */
     fun openSessions(): List<OpenSession>
+
+    /** Adds a session from an export file; false — its `id` already exists (nothing changed). */
+    fun insertImported(session: ImportedSession): Boolean
 
     /**
      * Newest first, as maps in the spec's camelCase format (for Flutter and export).

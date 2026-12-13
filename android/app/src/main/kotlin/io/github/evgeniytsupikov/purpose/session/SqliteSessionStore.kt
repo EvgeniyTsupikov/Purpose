@@ -1,9 +1,11 @@
 package io.github.evgeniytsupikov.purpose.session
 
 import android.content.ContentValues
+import android.database.sqlite.SQLiteDatabase
 import io.github.evgeniytsupikov.purpose.core.db.PurposeDatabase
 import io.github.evgeniytsupikov.purpose.core.db.longOrNull
 import io.github.evgeniytsupikov.purpose.core.db.stringOrNull
+import io.github.evgeniytsupikov.purpose.export.ImportedSession
 import org.json.JSONArray
 
 /** [SessionStore] on the `sessions` table of [PurposeDatabase]. */
@@ -32,6 +34,27 @@ class SqliteSessionStore(private val db: PurposeDatabase) : SessionStore {
             },
         )
     }
+
+    override fun insertImported(session: ImportedSession): Boolean =
+        db.writableDatabase.insertWithOnConflict(
+            TABLE,
+            null,
+            ContentValues().apply {
+                put("id", session.id)
+                put("app_package", session.appPackage)
+                put("app_name", session.appName)
+                put("intent", session.intent)
+                put("planned_minutes", session.plannedMinutes)
+                put("extensions", JSONArray(session.extensions).toString())
+                put("started_at", session.startedAt)
+                put("ended_at", session.endedAt)
+                put("active_seconds", session.activeSeconds)
+                put("outcome", session.outcome.code)
+                put("skipped", if (session.skipped) 1 else 0)
+                put("ignored_count", session.ignoredCount)
+            },
+            SQLiteDatabase.CONFLICT_IGNORE,
+        ) != -1L
 
     override fun updateProgress(id: String, activeSeconds: Long, lastSeenAt: Long) = update(id) {
         put("active_seconds", activeSeconds)

@@ -19,6 +19,7 @@ The map of the repository: what every folder and file is for, and where new code
 ├─ STRUCTURE.md          ← this file
 ├─ CLAUDE.md             short memo for AI assistants: data ownership, channel methods, commands
 ├─ PURPOSE_SPEC.md       product spec (source of requirements; the owner's document, in Russian)
+├─ docs/export-format.md the export file format (`life-control-export` v1)
 ├─ README.md             what the app is, how to build and install it
 ├─ CHANGELOG.md          user-facing release history (Keep a Changelog)
 ├─ CONTRIBUTING.md       how to work in the repo: branches, PRs into beta, checks, commit rules
@@ -54,6 +55,7 @@ purpose/
 │  ├─ AppMethods.kt                getStatus, openAccessibilitySettings, openAppInfo, openBatterySettings, openApp
 │  ├─ JournalMethods.kt            getSessions (optionally since a moment), getEvents
 │  ├─ SettingsMethods.kt           getSettings, setSettings, setPurposeEnabled (master switch), listLaunchableApps
+│  ├─ ExportMethods.kt             shareExport, saveExport, importFile (system file pickers; MainActivity forwards onActivityResult)
 │  └─ DebugMethods.kt              getDebugLog, clearDebugLog
 ├─ service/
 │  └─ PurposeAccessibilityService.kt  accessibility service: receives window events, wires the parts
@@ -83,6 +85,10 @@ purpose/
 │  ├─ CheckOverlay.kt              shows/hides the accessibility overlay window
 │  ├─ CheckScreen.kt               layout: Done / Distracted / Need more
 │  └─ CheckResult.kt               the user's answer (Done, Distracted, Extend, Ignored)
+├─ export/                         export / import (spec, section 7)
+│  ├─ ExportFormat.kt              the `life-control-export` v1 envelope: build and parse (org.json)
+│  ├─ ImportedSession.kt           a session read from a file
+│  └─ Importer.kt                  applies a parsed file: idempotent by id, settings except the master switch
 └─ core/                           shared, feature-agnostic
    ├─ db/PurposeDatabase.kt        `purpose.db` schema, migrations, cursor helpers
    ├─ debug/DebugLog.kt            in-memory debug log (shown in Flutter)
@@ -110,6 +116,8 @@ Other Android files:
 | `android/app/src/test/kotlin/.../session/SessionTest.kt` | JVM unit tests of active-time math |
 | `android/app/src/test/kotlin/.../session/Fakes.kt` | fakes for the tests: time, host, filter, stores |
 | `android/app/src/test/kotlin/.../core/settings/SettingsCodecTest.kt` | JVM unit tests of the settings limits and the map format |
+| `android/app/src/test/kotlin/.../export/ExportFormatTest.kt` | JVM unit tests of the export envelope: round trip, refusals |
+| `android/app/src/test/kotlin/.../export/ImporterTest.kt` | JVM unit tests of the import: idempotent, settings, master switch |
 | `android/app/src/main/AndroidManifest.xml` | activities, the accessibility service, package visibility queries |
 | `android/app/src/main/res/xml/accessibility_service_config.xml` | accessibility service config (window changes only) |
 | `android/app/src/main/res/values/strings.xml` | service label and description (Russian, user-facing) |
@@ -145,6 +153,9 @@ lib/
    │  ├─ settings_api.dart         channel methods: getSettings, setSettings, listLaunchableApps, openBatterySettings
    │  ├─ models/purpose_settings.dart  settings and TrackedApp models, limits, minute-list parsing
    │  └─ widgets/value_dialog.dart one-value input dialog
+   ├─ export/                      export / import (rows of the settings screen)
+   │  ├─ export_api.dart           channel methods: shareExport, saveExport, importFile; ImportResult
+   │  └─ widgets/data_section.dart «Данные»: share, save, import
    └─ debug_log/                   debug log screen
       ├─ debug_log_page.dart
       └─ debug_log_api.dart
@@ -159,6 +170,7 @@ test/
 └─ features/
    ├─ home/home_page_test.dart            status, version, master switch, today, "open Instagram"
    ├─ settings/settings_page_test.dart    editing settings, battery, app picker
+   ├─ export/data_section_test.dart       share, save, import, refused file
    ├─ journal/journal_page_test.dart      sessions and events tabs
    ├─ journal/session_test.dart           Session.fromMap
    └─ debug_log/debug_log_page_test.dart  opening the debug log

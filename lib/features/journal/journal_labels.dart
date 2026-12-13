@@ -33,5 +33,6 @@ import 'models/journal_event.dart';
   'app_returned' => (Icons.replay, 'Вернулся'),
   'session_ended' => (Icons.stop, 'Сессия закрыта'),
   'session_reset' => (Icons.restart_alt, 'Сессия сброшена'),
+  'data_imported' => (Icons.file_download_done, 'Импорт данных'),
   _ => (Icons.circle_outlined, e.type),
 };

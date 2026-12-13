@@ -8,6 +8,11 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-13
+
+### Added
+- Export and import (Settings → «Данные»): share the journal, save it to a JSON file, import from a file. Import does not duplicate sessions and does not overwrite existing ones; settings from the file replace the current ones (except the on/off switch). The journal shows «Импорт данных».
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

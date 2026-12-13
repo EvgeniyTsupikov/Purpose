@@ -31,7 +31,9 @@ if [ ! -f "flutter_embedding-$engine.jar" ]; then
 fi
 # FlutterActivity implements androidx LifecycleOwner; that jar lives on the blocked
 # maven.google.com, so compile a stub instead.
-for jar in junit/junit/4.13.2/junit-4.13.2 org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3; do
+# Test runtime: JUnit, Hamcrest, org.json (real implementation; the same version as
+# testImplementation in android/app/build.gradle.kts).
+for jar in junit/junit/4.13.2/junit-4.13.2 org/hamcrest/hamcrest-core/1.3/hamcrest-core-1.3 org/json/json/20240303/json-20240303; do
   name="$(basename "$jar").jar"
   [ -f "$name" ] || curl -sSfL -o "$name" "https://repo1.maven.org/maven2/$jar.jar" \
     || curl -sSfL -o "$name" "https://repo.maven.apache.org/maven2/$jar.jar"
@@ -57,7 +59,7 @@ kotlinc/bin/kotlinc \
   -jvm-target 17 -Werror -d test-out "${tests[@]}" 2>&1 | grep -v '^Picked up' || true
 test -d test-out/io || exit 1
 mapfile -t classes < <(cd test-out && find . -name '*Test.class' | sed 's|^\./||; s|\.class$||; s|/|.|g')
-if java -cp "out:test-out:junit-4.13.2.jar:hamcrest-core-1.3.jar:kotlinc/lib/kotlin-stdlib.jar" \
+if java -cp "out:test-out:junit-4.13.2.jar:hamcrest-core-1.3.jar:json-20240303.jar:kotlinc/lib/kotlin-stdlib.jar" \
   org.junit.runner.JUnitCore "${classes[@]}" > test-report.txt 2>&1; then
   grep '^OK' test-report.txt
   echo "Kotlin: OK"
