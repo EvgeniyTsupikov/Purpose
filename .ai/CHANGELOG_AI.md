@@ -2,6 +2,15 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 15:00 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Localization part 1 (owner: ru / en / uk / de, language picked at first launch and in settings). Flutter: `flutter_localizations` + `gen-l10n` (`l10n.yaml`, `lib/l10n/app_{en,ru,uk,de}.arb`, generated code committed and excluded from the analyzer). Every string of the Flutter screens moved to ARB; time/duration formats take `AppLocalizations`; the Russian plural helper became an ICU plural. `LanguageController` + `LanguageScope`, `LanguagePage` (first launch and from settings). Kotlin owns the choice: `AppLanguage` (validation), `SettingsStore.language`, channel `getLanguage` / `setLanguage` (CLAUDE.md table). Until chosen the UI follows the system language. Version 0.7.0. Part 2 (native Entry / Check screens, Kotlin-written details, service description) is next — they use the stored language.
+- **Files:** `l10n.yaml`, `lib/l10n/**`, `lib/core/l10n/**`, `lib/app.dart`, `lib/features/**` (all screens), `lib/core/format/time_format.dart`, `analysis_options.yaml`, `pubspec.yaml`, Kotlin `core/settings/AppLanguage.kt`, `SettingsStore.kt`, `channel/SettingsMethods.kt`, tests (`test/l10n`, `test/support/test_app.dart`, `language_test.dart`, `AppLanguageTest.kt`), `CLAUDE.md`, `STRUCTURE.md`, `.ai/*`, `CHANGELOG.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the generated `AppLocalizations.localizationsDelegates` uses the old `flutter_localizations` Material classes, while the app uses `material_ui` — so the delegates are listed by hand (`GlobalMaterialLocalizations.delegates` from `material_ui`). `tester.pageBack()` looks for the English tooltip «Back», so the settings test taps `BackButton`. `scrollUntilVisible` left the battery row below the screen after the new language row was added — `ensureVisible` added.
+  - *What worked:* analyze clean; Flutter 40/40; Kotlin 63/63. Not checked on the phone. The translations (uk, de) are mine — worth a native speaker's look.
+
 ## 2026-12-13 05:10 CET
 
 - **AI agent and version:** Claude Code

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n.dart';
+import '../../core/l10n/language.dart';
 import '../../core/native/purpose_channel.dart';
 import '../export/widgets/data_section.dart';
 import 'apps_page.dart';
+import 'language_page.dart';
 import 'models/purpose_settings.dart';
 import 'settings_api.dart';
 import 'widgets/value_dialog.dart';
@@ -49,7 +52,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (ok) {
       setState(() => _settings = next);
     } else {
-      _toast('Не сохранено: значения вне допустимых границ');
+      _toast(context.l10n.settingsNotSaved);
     }
   }
 
@@ -62,17 +65,20 @@ class _SettingsPageState extends State<SettingsPage> {
       context,
       title: title,
       initial: current.join(', '),
-      hint:
-          'Через запятую, до ${PurposeSettings.maxButtons} значений, '
-          'каждое от 1 до ${PurposeSettings.maxMinutes}',
+      hint: context.l10n.settingsMinutesHint(
+        PurposeSettings.maxButtons,
+        PurposeSettings.maxMinutes,
+      ),
       keyboardType: TextInputType.text,
     );
     if (text == null || !mounted) return;
     final values = PurposeSettings.parseMinutes(text);
     if (values == null) {
       _toast(
-        'Нужно от 1 до ${PurposeSettings.maxButtons} чисел '
-        'от 1 до ${PurposeSettings.maxMinutes} через запятую',
+        context.l10n.settingsMinutesInvalid(
+          PurposeSettings.maxButtons,
+          PurposeSettings.maxMinutes,
+        ),
       );
       return;
     }
@@ -89,12 +95,12 @@ class _SettingsPageState extends State<SettingsPage> {
       context,
       title: title,
       initial: '$current',
-      hint: 'От 1 до $max',
+      hint: context.l10n.settingsNumberHint(max),
     );
     if (text == null || !mounted) return;
     final value = int.tryParse(text.trim());
     if (value == null || value < 1 || value > max) {
-      _toast('Нужно число от 1 до $max');
+      _toast(context.l10n.settingsNumberInvalid(max));
       return;
     }
     await _save(apply(value));
@@ -111,7 +117,7 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _openBattery() async {
     final opened = await _api.openBatterySettings();
-    if (!opened && mounted) _toast('Не удалось открыть настройки батареи');
+    if (!opened && mounted) _toast(context.l10n.homeBatteryFailed);
   }
 
   void _toast(String text) =>
@@ -120,8 +126,9 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final s = _settings;
+    final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: const Text('Настройки')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: s == null
           ? Center(
               child: _error == null
@@ -131,11 +138,25 @@ class _SettingsPageState extends State<SettingsPage> {
           : ListView(
               children: [
                 ListTile(
+                  leading: const Icon(Icons.language),
+                  title: Text(l10n.languageTitle),
+                  subtitle: Text(
+                    supportedLanguages[LanguageScope.of(context).code] ?? '',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LanguagePage(),
+                    ),
+                  ),
+                ),
+                const Divider(),
+                ListTile(
                   leading: const Icon(Icons.apps),
-                  title: const Text('Отслеживаемые приложения'),
+                  title: Text(l10n.settingsApps),
                   subtitle: Text(
                     s.tracked.isEmpty
-                        ? 'Ни одного — Purpose ничего не показывает'
+                        ? l10n.settingsAppsNone
                         : s.tracked.map((a) => a.appName).join(', '),
                   ),
                   trailing: const Icon(Icons.chevron_right),
@@ -144,42 +165,42 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.timer_outlined),
-                  title: const Text('Время на экране «Вход»'),
+                  title: Text(l10n.settingsEntryTime),
                   subtitle: Text(
-                    s.entryMinutes.map((m) => '$m мин').join(', '),
+                    s.entryMinutes.map(l10n.minutesValue).join(', '),
                   ),
                   onTap: () => _editMinutes(
-                    title: 'Минуты на экране «Вход»',
+                    title: l10n.settingsEntryTimeDialog,
                     current: s.entryMinutes,
                     apply: (v) => s.copyWith(entryMinutes: v),
                   ),
                 ),
                 ListTile(
                   leading: const Icon(Icons.more_time),
-                  title: const Text('«Нужно ещё» на экране «Проверка»'),
+                  title: Text(l10n.settingsExtension),
                   subtitle: Text(
-                    s.extensionMinutes.map((m) => '+$m мин').join(', '),
+                    s.extensionMinutes.map(l10n.minutesPlus).join(', '),
                   ),
                   onTap: () => _editMinutes(
-                    title: 'Минуты продления',
+                    title: l10n.settingsExtensionDialog,
                     current: s.extensionMinutes,
                     apply: (v) => s.copyWith(extensionMinutes: v),
                   ),
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.skip_next),
-                  title: const Text('Кнопка «Пропустить»'),
-                  subtitle: const Text('Войти без задачи'),
+                  title: Text(l10n.settingsSkip),
+                  subtitle: Text(l10n.settingsSkipSub),
                   value: s.skipEnabled,
                   onChanged: (v) => _save(s.copyWith(skipEnabled: v)),
                 ),
                 ListTile(
                   enabled: s.skipEnabled,
                   leading: const SizedBox(),
-                  title: const Text('Время после «Пропустить»'),
-                  subtitle: Text('${s.skipMinutes} мин'),
+                  title: Text(l10n.settingsSkipTime),
+                  subtitle: Text(l10n.minutesValue(s.skipMinutes)),
                   onTap: () => _editNumber(
-                    title: 'Минуты после «Пропустить»',
+                    title: l10n.settingsSkipTimeDialog,
                     current: s.skipMinutes,
                     max: PurposeSettings.maxMinutes,
                     apply: (v) => s.copyWith(skipMinutes: v),
@@ -188,13 +209,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.pause_circle_outline),
-                  title: const Text('Порог паузы'),
+                  title: Text(l10n.settingsPause),
                   subtitle: Text(
-                    '${s.pauseThresholdMinutes} мин — вернулся раньше: сессия '
-                    'продолжается, позже: «Вход» спросит снова',
+                    l10n.settingsPauseSub(s.pauseThresholdMinutes),
                   ),
                   onTap: () => _editNumber(
-                    title: 'Порог паузы, минуты',
+                    title: l10n.settingsPauseDialog,
                     current: s.pauseThresholdMinutes,
                     max: PurposeSettings.maxThresholdMinutes,
                     apply: (v) => s.copyWith(pauseThresholdMinutes: v),
@@ -202,10 +222,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.replay),
-                  title: const Text('Повтор «Проверки» после «Назад»'),
-                  subtitle: Text('через ${s.ignoreRepeatMinutes} мин'),
+                  title: Text(l10n.settingsRepeat),
+                  subtitle: Text(l10n.settingsRepeatSub(s.ignoreRepeatMinutes)),
                   onTap: () => _editNumber(
-                    title: 'Повтор через, минуты',
+                    title: l10n.settingsRepeatDialog,
                     current: s.ignoreRepeatMinutes,
                     max: PurposeSettings.maxThresholdMinutes,
                     apply: (v) => s.copyWith(ignoreRepeatMinutes: v),
@@ -213,12 +233,10 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
                 ListTile(
                   leading: const Icon(Icons.logout),
-                  title: const Text('Игнорирований до выхода'),
-                  subtitle: Text(
-                    '${s.ignoresBeforeKick} раз подряд — на рабочий стол',
-                  ),
+                  title: Text(l10n.settingsKick),
+                  subtitle: Text(l10n.settingsKickSub(s.ignoresBeforeKick)),
                   onTap: () => _editNumber(
-                    title: 'Сколько игнорирований подряд',
+                    title: l10n.settingsKickDialog,
                     current: s.ignoresBeforeKick,
                     max: PurposeSettings.maxIgnores,
                     apply: (v) => s.copyWith(ignoresBeforeKick: v),
@@ -227,11 +245,8 @@ class _SettingsPageState extends State<SettingsPage> {
                 const Divider(),
                 ListTile(
                   leading: const Icon(Icons.battery_alert_outlined),
-                  title: const Text('Батарея'),
-                  subtitle: const Text(
-                    'Сними ограничения для Purpose, иначе телефон может '
-                    'остановить службу',
-                  ),
+                  title: Text(l10n.settingsBattery),
+                  subtitle: Text(l10n.settingsBatterySub),
                   trailing: const Icon(Icons.open_in_new),
                   onTap: _openBattery,
                 ),

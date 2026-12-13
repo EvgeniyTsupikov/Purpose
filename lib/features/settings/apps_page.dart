@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/native/purpose_channel.dart';
 import 'models/purpose_settings.dart';
 import 'settings_api.dart';
@@ -68,7 +69,7 @@ class _AppsPageState extends State<AppsPage> {
       setState(() => _settings = next);
     } else {
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('Не удалось сохранить')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.appsSaveFailed)));
     }
   }
 
@@ -86,15 +87,15 @@ class _AppsPageState extends State<AppsPage> {
           a,
     ];
     return Scaffold(
-      appBar: AppBar(title: const Text('Приложения')),
+      appBar: AppBar(title: Text(context.l10n.appsTitle)),
       body: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
             child: TextField(
-              decoration: const InputDecoration(
-                hintText: 'Найти',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: context.l10n.appsSearch,
+                prefixIcon: const Icon(Icons.search),
               ),
               onChanged: (v) => setState(() => _query = v),
             ),
@@ -110,7 +111,7 @@ class _AppsPageState extends State<AppsPage> {
     if (_settings == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (visible.isEmpty) return const Center(child: Text('Ничего не найдено'));
+    if (visible.isEmpty) return Center(child: Text(context.l10n.appsNotFound));
     return ListView.builder(
       itemCount: visible.length,
       itemBuilder: (_, i) {

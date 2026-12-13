@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
+
 /// How to enable the accessibility service (incl. Android 13+ restricted settings)
 /// and keep it alive (battery).
 class SetupSteps extends StatelessWidget {
@@ -14,39 +16,22 @@ class SetupSteps extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Как включить', style: Theme.of(context).textTheme.titleMedium),
+        Text(l10n.setupTitle, style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
-        const _Step(
-          n: 1,
-          text:
-              'Нажми «Включить Purpose» и включи переключатель. Если '
-              'открылся общий список: «Установленные приложения» → Purpose.',
-        ),
-        const _Step(
-          n: 2,
-          text:
-              'Если переключатель серый или пишет «Ограниченный '
-              'параметр»: открой «О приложении», нажми ⋮ в правом '
-              'верхнем углу → «Разрешить ограниченные настройки», '
-              'и повтори шаг 1.',
-        ),
+        _Step(n: 1, text: l10n.setupStep1),
+        _Step(n: 2, text: l10n.setupStep2),
         TextButton(
           onPressed: onOpenAppInfo,
-          child: const Text('Открыть «О приложении»'),
+          child: Text(l10n.setupOpenAppInfo),
         ),
-        const _Step(
-          n: 3,
-          text:
-              'Чтобы телефон не останавливал Purpose: в настройках '
-              'батареи выбери для Purpose «Без ограничений» (Samsung: '
-              '«Батарея» → «Неограниченно»).',
-        ),
+        _Step(n: 3, text: l10n.setupStep3),
         TextButton(
           onPressed: onOpenBattery,
-          child: const Text('Открыть настройки батареи'),
+          child: Text(l10n.setupOpenBattery),
         ),
       ],
     );

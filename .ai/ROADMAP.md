@@ -37,7 +37,8 @@ Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not sta
 - [x] Journal screen: Sessions and Events tabs (done before stage 3 at the owner's request).
 - [x] Home screen (today), settings (spec, section 5) — 0.5.0.
 - [x] Onboarding steps on the home screen: accessibility, restricted settings, battery (0.5.0). A separate first-launch flow with the language picker — together with localization.
-- [ ] Localization ru / en / uk / de (owner, 2026-12-13): Flutter UI and the native Entry / Check screens, journal texts; language picker at first launch and in settings.
+- [x] Localization ru / en / uk / de, part 1 — Flutter UI (0.7.0): ARB files + `flutter gen-l10n`, language picker at first launch and in settings, the choice is stored in Kotlin (`getLanguage` / `setLanguage`).
+- [ ] Localization, part 2 — native Entry / Check screens, texts Kotlin writes into the journal (`details`), service label and description, export messages (Kotlin side).
 
 ## Stage 4 — import / export `[x]`
 

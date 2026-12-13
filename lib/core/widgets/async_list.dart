@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n.dart';
+
 /// A list loaded from a [Future]: spinner, error, empty text and
 /// pull-to-refresh.
 class AsyncList<T> extends StatelessWidget {
@@ -22,7 +24,7 @@ class AsyncList<T> extends StatelessWidget {
       future: future,
       builder: (context, snap) {
         if (snap.hasError) {
-          return Center(child: Text('Ошибка: ${snap.error}'));
+          return Center(child: Text(context.l10n.errorPrefix('${snap.error}')));
         }
         final items = snap.data;
         if (items == null) {

@@ -5,12 +5,13 @@ import 'package:purpose/core/native/purpose_channel.dart';
 import 'package:purpose/features/export/widgets/data_section.dart';
 
 import '../../support/fake_native.dart';
+import '../../support/test_app.dart';
 
 void main() {
   Future<void> pump(WidgetTester tester, {VoidCallback? onImported}) async {
     await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
+      testApp(
+        Scaffold(
           body: DataSection(channel: PurposeChannel(), onImported: onImported),
         ),
       ),

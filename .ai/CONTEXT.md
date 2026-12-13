@@ -16,7 +16,7 @@ Before any task:
 ## Language
 
 - Everything inside the project files is **English**: code, comments, debug log messages, docs, commit messages.
-- **User-facing texts are Russian**: UI strings, journal event details, accessibility service description. Keep them as they are.
+- **User-facing texts are localized** (ru / en / uk / de, owner's decision 2026-12-13). Flutter texts: only through `lib/l10n/app_*.arb` — add every new string to **all four** files (`app_en.arb` is the template, `test/l10n/translations_test.dart` checks keys and placeholders), run `flutter gen-l10n` and commit `lib/l10n/generated/`; use `context.l10n`, never a hard-coded string in a widget. Kotlin texts (Entry / Check screens, journal details, service description) are still Russian until localization part 2.
 - `PURPOSE_SPEC.md` is the owner's spec and stays in its original language.
 - The conversation with the owner is in Russian. Everything that goes into git is English (owner's decision, 2026-12-13).
 

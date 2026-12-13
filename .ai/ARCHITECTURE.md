@@ -19,6 +19,8 @@ PurposeAccessibilityService (kept alive by the system while enabled; wires every
 MainActivity (Flutter) ── MethodChannel (channel/*Methods.kt) ── reads the journal, status, debug log
 ```
 
+**Localization** (ru / en / uk / de): Flutter texts live in `lib/l10n/app_*.arb` (template `app_en.arb`); `flutter gen-l10n` generates `lib/l10n/generated/` (committed). The chosen language is stored by Kotlin (`SettingsStore.language`, channel `getLanguage` / `setLanguage`) so that the native screens can use the same one; until it is chosen the UI follows the system language (English if unsupported). Pages read texts with `context.l10n`.
+
 The Flutter UI is needed only for onboarding, the journal and settings. The service and native screens work even if Flutter was never started after a reboot.
 
 ## Data storage (decision fixed)
