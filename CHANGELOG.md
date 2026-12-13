@@ -8,6 +8,9 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+### Changed
+- CI: the test release also contains the APK with the version in its name (`purpose-dev-0.6.1.apk`); the permanent link `purpose-dev.apk` keeps working.
+
 ## [0.6.1] - 2026-12-13
 
 ### Fixed

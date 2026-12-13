@@ -50,7 +50,8 @@ The PR description says:
 
 CI builds an APK for every push. Your branch's test APK is at
 `https://github.com/EvgeniyTsupikov/Purpose/releases/download/branch-<name>/purpose-<name>.apk`
-(`<name>` = branch name, `/` and other symbols replaced by `-`); the build log also prints the link.
+(`<name>` = branch name, `/` and other symbols replaced by `-`); the same release also has
+`purpose-<name>-<version>.apk`, and the build log prints the link.
 
 ## Security and privacy
 

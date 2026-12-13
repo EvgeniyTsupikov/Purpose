@@ -2,6 +2,14 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 05:10 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner asked for the version in the downloaded APK name (his phone saved `purpose-dev (4).apk` — the "(4)" is the phone's duplicate-name suffix). A permanent link cannot carry a changing version, so the publish step now uploads two copies: `purpose-dev.apk` (stable link) and `purpose-dev-<version>.apk` (version from `pubspec.yaml` without `+build`); branches likewise. Release title and notes show the version and build number. CI-only change — app version unchanged.
+- **Files:** `.github/workflows/ci.yml`, `README.md`, `CONTRIBUTING.md`, `STRUCTURE.md`, `.ai/CONTEXT.md`, `CHANGELOG.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *What worked:* YAML parses; version extraction checked locally on `pubspec.yaml`; analyze, Flutter 28/28, Kotlin 61/61, structure check OK. Real check — the CI run of this branch.
+
 ## 2026-12-13 04:05 CET
 
 - **AI agent and version:** Claude Code
