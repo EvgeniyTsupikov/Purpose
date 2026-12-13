@@ -1,10 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
-/// How to enable the accessibility service (incl. Android 13+ restricted settings).
+/// How to enable the accessibility service (incl. Android 13+ restricted settings)
+/// and keep it alive (battery).
 class SetupSteps extends StatelessWidget {
-  const SetupSteps({super.key, required this.onOpenAppInfo});
+  const SetupSteps({
+    super.key,
+    required this.onOpenAppInfo,
+    required this.onOpenBattery,
+  });
 
   final VoidCallback onOpenAppInfo;
+  final VoidCallback onOpenBattery;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +36,17 @@ class SetupSteps extends StatelessWidget {
         TextButton(
           onPressed: onOpenAppInfo,
           child: const Text('Открыть «О приложении»'),
+        ),
+        const _Step(
+          n: 3,
+          text:
+              'Чтобы телефон не останавливал Purpose: в настройках '
+              'батареи выбери для Purpose «Без ограничений» (Samsung: '
+              '«Батарея» → «Неограниченно»).',
+        ),
+        TextButton(
+          onPressed: onOpenBattery,
+          child: const Text('Открыть настройки батареи'),
         ),
       ],
     );

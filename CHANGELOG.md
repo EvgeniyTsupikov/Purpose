@@ -8,6 +8,14 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- Settings screen (spec, section 5): minutes on the Entry screen, «Нужно ещё» minutes, the Skip button and its minutes, pause threshold, Check screen repeat after Back, ignores before going home. Changes apply from the next app opening.
+- Choosing which apps Purpose watches, from the installed ones, with search.
+- «Сегодня» on the home screen: number of sessions, total time and the latest three.
+- Battery step: a button that opens the battery settings, so the phone does not stop Purpose (on the home screen and in settings).
+
 ## [0.4.0] - 2026-12-13
 
 ### Added

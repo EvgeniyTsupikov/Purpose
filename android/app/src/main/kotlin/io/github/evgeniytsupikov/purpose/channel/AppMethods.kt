@@ -39,6 +39,7 @@ object AppMethods {
             )
             result.success(null)
         },
+        "openBatterySettings" to { _, result -> result.success(openBatterySettings(context)) },
         "openApp" to { call, result ->
             val pkg = call.argument<String>("packageName")
             val reset = call.argument<Boolean>("resetSession") ?: false
@@ -81,6 +82,28 @@ object AppMethods {
     private const val ACTION_ACCESSIBILITY_DETAILS_SETTINGS = "android.settings.ACCESSIBILITY_DETAILS_SETTINGS"
     private const val EXTRA_FRAGMENT_ARG_KEY = ":settings:fragment_args_key"
     private const val EXTRA_SHOW_FRAGMENT_ARGUMENTS = ":settings:show_fragment_args"
+
+    /**
+     * Battery optimization settings, so the system does not stop the service at night
+     * (Samsung puts unused apps to sleep). Falls back to App info. false — nothing opened.
+     */
+    private fun openBatterySettings(context: Context): Boolean {
+        val intents = listOf(
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(Uri.fromParts("package", context.packageName, null)),
+        )
+        for (intent in intents) {
+            try {
+                start(context, intent)
+                DebugLog.add("ui", "opened ${intent.action}")
+                return true
+            } catch (e: ActivityNotFoundException) {
+                DebugLog.add("ui", "${intent.action} unavailable: ${e.message}")
+            }
+        }
+        return false
+    }
 
     /** Launch an app; [reset] — forget its session first, so the Entry screen appears. */
     private fun openApp(context: Context, packageName: String, reset: Boolean): Boolean {

@@ -3,14 +3,13 @@ package io.github.evgeniytsupikov.purpose.service
 import android.accessibilityservice.AccessibilityService
 import android.content.ComponentName
 import android.content.Context
-import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.accessibility.AccessibilityEvent
 import io.github.evgeniytsupikov.purpose.check.CheckOverlay
 import io.github.evgeniytsupikov.purpose.check.CheckResult
+import io.github.evgeniytsupikov.purpose.core.apps.InstalledApps
 import io.github.evgeniytsupikov.purpose.core.db.PurposeDatabase
 import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
-import io.github.evgeniytsupikov.purpose.core.settings.PurposeSettings
 import io.github.evgeniytsupikov.purpose.core.settings.SettingsStore
 import io.github.evgeniytsupikov.purpose.core.time.HandlerTimer
 import io.github.evgeniytsupikov.purpose.core.time.SystemClockSource
@@ -137,13 +136,7 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
         performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
-    override fun appName(packageName: String): String =
-        try {
-            val info = packageManager.getApplicationInfo(packageName, 0)
-            packageManager.getApplicationLabel(info).toString()
-        } catch (_: PackageManager.NameNotFoundException) {
-            KNOWN_NAMES[packageName] ?: packageName
-        }
+    override fun appName(packageName: String): String = InstalledApps.label(this, packageName)
 
     companion object {
         /** The running service in this process; null — not connected. Main thread only. */
@@ -155,11 +148,6 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
         @Volatile
         var isRunning: Boolean = false
             private set
-
-        private val KNOWN_NAMES = mapOf(
-            PurposeSettings.INSTAGRAM to "Instagram",
-            PurposeSettings.YOUTUBE to "YouTube",
-        )
 
         /** Whether the service is enabled in the system accessibility settings. */
         fun isEnabledInSettings(context: Context): Boolean {

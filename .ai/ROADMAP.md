@@ -30,13 +30,13 @@ Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not sta
 - [x] Session logic without Android dependencies + JVM unit tests (local and in CI).
 - [x] Code, comments and docs in English; UI stays Russian.
 
-## Stage 3 — journal and settings `[ ]`
+## Stage 3 — journal and settings `[~]`
 
-- [ ] Settings in SharedPreferences + channel methods; applied at once. (Started: the master on/off switch, `SettingsStore`, `setPurposeEnabled` — 0.3.0.)
-- [ ] Picking tracked apps from the installed ones.
+- [x] Settings in SharedPreferences + channel methods; applied at once (master switch 0.3.0; all of section 5 — 0.5.0, from the friend's patch).
+- [x] Picking tracked apps from the installed ones (0.5.0).
 - [x] Journal screen: Sessions and Events tabs (done before stage 3 at the owner's request).
-- [ ] Home screen (today), settings (spec, section 5).
-- [ ] Onboarding: accessibility, restricted settings, Samsung battery.
+- [x] Home screen (today), settings (spec, section 5) — 0.5.0.
+- [x] Onboarding steps on the home screen: accessibility, restricted settings, battery (0.5.0). A separate first-launch flow with the language picker — together with localization.
 - [ ] Localization ru / en / uk / de (owner, 2026-12-13): Flutter UI and the native Entry / Check screens, journal texts; language picker at first launch and in settings.
 
 ## Stage 4 — import / export `[ ]`

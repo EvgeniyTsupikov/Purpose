@@ -76,4 +76,25 @@ void main() {
     expect(set.arguments, {'enabled': true});
     expect(find.text('Purpose работает'), findsOneWidget);
   });
+
+  testWidgets('shows today\'s sessions with a summary', (tester) async {
+    final calls = fakeNative(enabled: true);
+    await pumpApp(tester);
+    expect(find.text('Сегодня'), findsOneWidget);
+    expect(find.text('1 сессия · 42 с'), findsOneWidget);
+    expect(find.text('Ответить Ане'), findsOneWidget);
+    final get = calls.firstWhere((c) => c.method == 'getSessions');
+    expect((get.arguments as Map)['since'], isA<int>());
+  });
+
+  testWidgets('opens the settings', (tester) async {
+    fakeNative(enabled: true);
+    await pumpApp(tester);
+    final button = find.text('Настройки');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
+    await tester.pumpAndSettle();
+    expect(find.text('Отслеживаемые приложения'), findsOneWidget);
+  });
 }

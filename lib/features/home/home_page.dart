@@ -3,11 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/native/build_info.dart';
 import '../../core/native/purpose_channel.dart';
 import '../debug_log/debug_log_page.dart';
+import '../journal/journal_api.dart';
 import '../journal/journal_page.dart';
+import '../journal/models/session.dart';
+import '../settings/settings_api.dart';
+import '../settings/settings_page.dart';
 import 'home_api.dart';
 import 'service_status.dart';
 import 'widgets/setup_steps.dart';
 import 'widgets/status_card.dart';
+import 'widgets/today_card.dart';
 
 const _instagramPackage = 'com.instagram.android';
 
@@ -24,7 +29,10 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   late final HomeApi _api = HomeApi(widget.channel);
+  late final JournalApi _journal = JournalApi(widget.channel);
+  late final SettingsApi _settings = SettingsApi(widget.channel);
   ServiceStatus? _status;
+  List<Session>? _today;
   String? _error;
 
   @override
@@ -49,9 +57,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _refresh() async {
     try {
       final status = await _api.getStatus();
+      final now = DateTime.now();
+      final today = await _journal.getSessions(
+        since: DateTime(now.year, now.month, now.day),
+      );
       if (!mounted) return;
       setState(() {
         _status = status;
+        _today = today;
         _error = null;
       });
     } catch (e) {
@@ -74,8 +87,20 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     await _refresh();
   }
 
-  void _push(Widget Function(BuildContext) builder) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+  Future<void> _openBattery() async {
+    final opened = await _settings.openBatterySettings();
+    if (!opened && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Не удалось открыть настройки батареи')),
+      );
+    }
+  }
+
+  /// Opens a page; back on the home screen — refresh (settings or the journal may have changed).
+  Future<void> _push(Widget Function(BuildContext) builder) async {
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder));
+    await _refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +130,12 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
           padding: const EdgeInsets.all(16),
           children: [
             StatusCard(status: status, error: _error),
+            const SizedBox(height: 8),
+            TodayCard(
+              sessions: _today,
+              onOpenAll: () =>
+                  _push((_) => JournalPage(channel: widget.channel)),
+            ),
             const SizedBox(height: 16),
             if ((status?.active ?? false) && status!.purposeEnabled) ...[
               FilledButton.icon(
@@ -129,6 +160,13 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () =>
+                  _push((_) => SettingsPage(channel: widget.channel)),
+              icon: const Icon(Icons.settings_outlined),
+              label: const Text('Настройки'),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () =>
                   _push((_) => JournalPage(channel: widget.channel)),
               icon: const Icon(Icons.history),
               label: const Text('Журнал'),
@@ -141,7 +179,10 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               label: const Text('Журнал отладки'),
             ),
             const SizedBox(height: 24),
-            SetupSteps(onOpenAppInfo: _api.openAppInfo),
+            SetupSteps(
+              onOpenAppInfo: _api.openAppInfo,
+              onOpenBattery: _openBattery,
+            ),
             const SizedBox(height: 16),
             Text(
               'Версия ${status?.versionName ?? '…'} '

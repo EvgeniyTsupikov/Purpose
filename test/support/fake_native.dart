@@ -16,6 +16,7 @@ List<MethodCall> fakeNative({
 }) {
   final calls = <MethodCall>[];
   var switchOn = purposeEnabled;
+  var settings = settingsMap();
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_channel, (call) async {
         calls.add(call);
@@ -40,6 +41,23 @@ List<MethodCall> fakeNative({
           ],
           'getDebugLog' => ['12:00:00.000 [event] com.instagram.android / X'],
           'openApp' => true,
+          'openBatterySettings' => true,
+          'getSettings' => {
+            ...settings,
+            'enabled': switchOn,
+            'tracked': [
+              for (final p in settings['trackedPackages']! as List<Object?>)
+                {'packageName': p, 'appName': _names[p] ?? p},
+            ],
+          },
+          'setSettings' => () {
+            settings = Map.of((call.arguments as Map).cast<String, Object?>());
+            return true;
+          }(),
+          'listLaunchableApps' => [
+            for (final e in _names.entries)
+              {'packageName': e.key, 'appName': e.value},
+          ],
           'setPurposeEnabled' => () {
             switchOn = (call.arguments as Map)['enabled'] as bool;
             return null;
@@ -71,4 +89,22 @@ Map<String, Object?> sessionMap({
   'outcome': outcome,
   'skipped': false,
   'ignoredCount': 0,
+};
+
+const _names = {
+  'com.instagram.android': 'Instagram',
+  'com.google.android.youtube': 'YouTube',
+  'org.telegram.messenger': 'Telegram',
+};
+
+/// Settings as Kotlin sends them (without `enabled` and `tracked`).
+Map<String, Object?> settingsMap() => {
+  'trackedPackages': ['com.instagram.android', 'com.google.android.youtube'],
+  'entryMinutes': [5, 15, 30],
+  'extensionMinutes': [1, 5],
+  'skipEnabled': true,
+  'skipMinutes': 15,
+  'pauseThresholdMinutes': 5,
+  'ignoreRepeatMinutes': 1,
+  'ignoresBeforeKick': 2,
 };

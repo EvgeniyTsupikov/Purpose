@@ -28,6 +28,9 @@ interface SessionStore {
      */
     fun openSessions(): List<OpenSession>
 
-    /** Newest first, as maps in the spec's camelCase format (for Flutter and export). */
-    fun list(limit: Int): List<Map<String, Any?>>
+    /**
+     * Newest first, as maps in the spec's camelCase format (for Flutter and export).
+     * [since] — only sessions started at or after this moment (epoch ms).
+     */
+    fun list(limit: Int, since: Long? = null): List<Map<String, Any?>>
 }
