@@ -2,6 +2,17 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 03:20 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Port of the friend's patch, part C (stage 4). Checked Captain's Journal first (spec, section 7): its export is a ZIP with Markdown days + `captains-journal-shared-preferences` v1 (a preferences dump), not a shared envelope — so the spec's `life-control-export` v1 is used; written down in `docs/export-format.md`. Kotlin: `export/` (`ExportFormat` build/parse with user-facing refusals, `ImportedSession`, `Importer` — `INSERT OR IGNORE`, settings except the master switch, `data_imported` event), `SessionStore.insertImported`, `Outcome.fromCode`, channel group `ExportMethods` (`shareExport`, `saveExport`, `importFile`; MainActivity forwards `onActivityResult`). Flutter: `features/export/` (API, «Данные» section in settings), journal label. Differences from the friend's version: test sessions (0 minutes) are accepted, bigger file limit (5 MB) with bounded reading, Share refuses over ~400 KB (Binder limit) instead of crashing, the master switch is kept on import. New test dependency `org.json:json:20240303` (public domain since 20231013 — GPL-compatible): android.jar has only stubs; `tool/kotlin_check.sh` downloads the same jar. Version 0.6.0.
+- **Files:** `android/.../export/{ExportFormat,ImportedSession,Importer}.kt` (new), `android/.../channel/ExportMethods.kt` (new), `android/.../MainActivity.kt`, `android/.../channel/AppMethods.kt`, `android/.../session/{SessionStore,SqliteSessionStore,Outcome}.kt`, `android/.../journal/EventType.kt`, `android/app/build.gradle.kts`, `android/app/src/test/.../export/{ExportFormatTest,ImporterTest}.kt` (new), `android/app/src/test/.../session/Fakes.kt`, `lib/features/export/` (new), `lib/features/settings/settings_page.dart`, `lib/features/journal/journal_labels.dart`, `test/features/export/data_section_test.dart` (new), `test/support/fake_native.dart`, `tool/kotlin_check.sh`, `docs/export-format.md` (new), `pubspec.yaml`, `CHANGELOG.md`, `CLAUDE.md`, `STRUCTURE.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the first test run failed with `ClassNotFoundException: org.json.JSONObject` — the test runtime had no org.json; fixed with the test dependency. Maven Central answered 429 once; the script's fallback mirror worked.
+  - *What worked:* analyze clean; Flutter 27/27 (+4); Kotlin 61/61 (+10); structure check OK. Not checked on the phone (file pickers need a device).
+
+---
+
 ## 2026-12-13 02:20 CET
 
 - **AI agent and version:** Claude Code

@@ -39,10 +39,10 @@ Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not sta
 - [x] Onboarding steps on the home screen: accessibility, restricted settings, battery (0.5.0). A separate first-launch flow with the language picker — together with localization.
 - [ ] Localization ru / en / uk / de (owner, 2026-12-13): Flutter UI and the native Entry / Check screens, journal texts; language picker at first launch and in settings.
 
-## Stage 4 — import / export `[ ]`
+## Stage 4 — import / export `[x]`
 
-- [ ] Envelope `life-control-export` v1, `docs/export-format.md`.
-- [ ] Export via Share / folder picker, import from a file, idempotent by `id`.
+- [x] Envelope `life-control-export` v1, `docs/export-format.md` (0.6.0; CJ checked — no shared envelope there).
+- [x] Export via Share / folder picker, import from a file, idempotent by `id` (0.6.0, from the friend's patch).
 
 ## After the MVP
 

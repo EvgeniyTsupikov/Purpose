@@ -6,4 +6,9 @@ enum class Outcome(val code: String) {
     DISTRACTED("distracted"),
     KICKED("kicked"),
     LEFT("left"),
+    ;
+
+    companion object {
+        fun fromCode(code: String): Outcome? = entries.firstOrNull { it.code == code }
+    }
 }

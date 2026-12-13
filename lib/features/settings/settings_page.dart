@@ -1,13 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/native/purpose_channel.dart';
+import '../export/widgets/data_section.dart';
 import 'apps_page.dart';
 import 'models/purpose_settings.dart';
 import 'settings_api.dart';
 import 'widgets/value_dialog.dart';
 
-/// Settings (spec, section 5). Every change goes to Kotlin at once and applies
-/// from the next app opening.
+/// Settings (spec, section 5) and data export / import (section 7). Every change
+/// goes to Kotlin at once and applies from the next app opening.
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.channel});
 
@@ -234,6 +235,8 @@ class _SettingsPageState extends State<SettingsPage> {
                   trailing: const Icon(Icons.open_in_new),
                   onTap: _openBattery,
                 ),
+                const Divider(),
+                DataSection(channel: widget.channel, onImported: _load),
               ],
             ),
     );

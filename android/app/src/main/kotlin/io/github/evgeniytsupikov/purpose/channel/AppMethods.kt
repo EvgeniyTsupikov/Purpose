@@ -120,7 +120,8 @@ object AppMethods {
     @Suppress("DEPRECATION")
     private fun packageInfo(context: Context) = context.packageManager.getPackageInfo(context.packageName, 0)
 
-    private fun versionName(context: Context): String = packageInfo(context).versionName ?: "?"
+    /** `version` from pubspec.yaml (also written into the export file). */
+    fun versionName(context: Context): String = packageInfo(context).versionName ?: "?"
 
     @Suppress("DEPRECATION")
     private fun versionCode(context: Context): Long {
