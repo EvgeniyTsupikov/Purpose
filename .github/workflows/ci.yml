@@ -97,21 +97,27 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # App version from pubspec.yaml without the build number, e.g. 0.6.1.
+          ver=$(grep -m1 '^version:' pubspec.yaml | sed 's/^version: *//; s/+.*//')
           if [ "$GITHUB_REF_NAME" = "beta" ]; then
-            tag=dev; file=purpose-dev.apk
+            tag=dev; base=purpose-dev
           else
             slug=$(printf '%s' "$GITHUB_REF_NAME" | tr 'A-Z' 'a-z' | sed 's/[^a-z0-9-]/-/g')
-            tag="branch-$slug"; file="purpose-$slug.apk"
+            tag="branch-$slug"; base="purpose-$slug"
           fi
+          # Two copies of the same APK: a stable name for the permanent link
+          # and a versioned name, so the downloaded file shows the version.
+          file="$base.apk"; vfile="$base-$ver.apk"
           cp dist/purpose-${GITHUB_SHA::7}.apk "dist/$file"
-          notes="Test build from branch \`${GITHUB_REF_NAME}\`, commit ${GITHUB_SHA::7}, build ${{ github.run_number }} ($(date -u '+%Y-%m-%d %H:%M UTC')).
+          cp dist/purpose-${GITHUB_SHA::7}.apk "dist/$vfile"
+          notes="Test build $ver (build ${{ github.run_number }}) from branch \`${GITHUB_REF_NAME}\`, commit ${GITHUB_SHA::7} ($(date -u '+%Y-%m-%d %H:%M UTC')).
 
-          Download: $file below. If the repository has no signing secrets, uninstall the previous version first."
-          # Recreate the release and tag on the current commit — the file link stays the same.
+          Download: $vfile below (same file as $file, which keeps a permanent link). If the repository has no signing secrets, uninstall the previous version first."
+          # Recreate the release and tag on the current commit — the stable file link stays the same.
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$tag" "dist/$file" \
+          gh release create "$tag" "dist/$vfile" "dist/$file" \
             --target "$GITHUB_SHA" \
-            --title "Purpose $tag (${GITHUB_SHA::7})" \
+            --title "Purpose $ver build ${{ github.run_number }} ($tag, ${GITHUB_SHA::7})" \
             --notes "$notes" \
             --prerelease
-          echo "::notice::Test APK: https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/$file"
+          echo "::notice::Test APK $ver: https://github.com/${GITHUB_REPOSITORY}/releases/download/$tag/$vfile (stable: .../$tag/$file)"

@@ -25,9 +25,11 @@ flutter build apk --release  # build/app/outputs/flutter-apk/app-release.apk
 
 Without a local SDK — the ready APK of the latest `beta` build (the `dev` pre-release):
 
-**[purpose-dev.apk](https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk)**
+**[purpose-dev.apk](https://github.com/EvgeniyTsupikov/Purpose/releases/download/dev/purpose-dev.apk)** (permanent link)
 
-Every other branch (except `main`) gets its own test APK: `https://github.com/EvgeniyTsupikov/Purpose/releases/download/branch-<name>/purpose-<name>.apk`, where `<name>` is the branch name with `/` and other symbols replaced by `-`. The APK is also in GitHub Actions: **Actions** → run → **Artifacts** → `purpose-apk` (zip).
+The [release page](https://github.com/EvgeniyTsupikov/Purpose/releases/tag/dev) also has the same file with the version in its name, e.g. `purpose-dev-0.6.1.apk`.
+
+Every other branch (except `main`) gets its own test APK: `https://github.com/EvgeniyTsupikov/Purpose/releases/download/branch-<name>/purpose-<name>.apk` (the release page also has `purpose-<name>-<version>.apk`), where `<name>` is the branch name with `/` and other symbols replaced by `-`. The APK is also in GitHub Actions: **Actions** → run → **Artifacts** → `purpose-apk` (zip).
 
 ## Tests
 

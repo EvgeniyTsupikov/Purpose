@@ -182,7 +182,7 @@ test/
 |---|---|
 | `tool/kotlin_check.sh` | compiles Kotlin and runs the Kotlin unit tests without the Android SDK (AI cloud sessions) |
 | `tool/structure_check.sh` | soft check: lists source files not named in this document (warning only) |
-| `.github/workflows/ci.yml` | analyze, Flutter tests, structure check (warning), APK build, Kotlin unit tests, publish test APKs: `beta` → `dev` pre-release, other branches (not `main`) → `branch-<name>` pre-release |
+| `.github/workflows/ci.yml` | analyze, Flutter tests, structure check (warning), APK build, Kotlin unit tests, publish test APKs (stable name + a copy with the version from `pubspec.yaml`): `beta` → `dev` pre-release, other branches (not `main`) → `branch-<name>` pre-release |
 
 ## Where new things go
 
