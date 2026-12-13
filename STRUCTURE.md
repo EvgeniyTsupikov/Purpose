@@ -51,9 +51,9 @@ purpose/
 ├─ MainActivity.kt                 Flutter host; registers the channel method groups
 ├─ channel/                        Flutter ↔ Kotlin MethodChannel
 │  ├─ NativeChannel.kt             channel name, registration, MethodHandler type
-│  ├─ AppMethods.kt                getStatus, openAccessibilitySettings, openAppInfo, openApp
-│  ├─ JournalMethods.kt            getSessions, getEvents
-│  ├─ SettingsMethods.kt           setPurposeEnabled (master switch); stage 3 adds the other settings
+│  ├─ AppMethods.kt                getStatus, openAccessibilitySettings, openAppInfo, openBatterySettings, openApp
+│  ├─ JournalMethods.kt            getSessions (optionally since a moment), getEvents
+│  ├─ SettingsMethods.kt           getSettings, setSettings, setPurposeEnabled (master switch), listLaunchableApps
 │  └─ DebugMethods.kt              getDebugLog, clearDebugLog
 ├─ service/
 │  └─ PurposeAccessibilityService.kt  accessibility service: receives window events, wires the parts
@@ -86,8 +86,10 @@ purpose/
 └─ core/                           shared, feature-agnostic
    ├─ db/PurposeDatabase.kt        `purpose.db` schema, migrations, cursor helpers
    ├─ debug/DebugLog.kt            in-memory debug log (shown in Flutter)
-   ├─ settings/PurposeSettings.kt  settings and defaults (spec, section 5)
-   ├─ settings/SettingsStore.kt    settings persisted in SharedPreferences (for now the master switch)
+   ├─ apps/InstalledApps.kt        app names and the list of apps with a home-screen icon (app picker)
+   ├─ settings/PurposeSettings.kt  settings, defaults (spec, section 5) and their limits (isValid)
+   ├─ settings/SettingsCodec.kt    settings ↔ camelCase map (channel and export format), validated
+   ├─ settings/SettingsStore.kt    settings persisted in SharedPreferences, read on every event
    ├─ time/
    │  ├─ Clock.kt                  interface: monotonic and wall time
    │  ├─ OneShotTimer.kt           interface: one pending action
@@ -107,6 +109,7 @@ Other Android files:
 | `android/app/src/test/kotlin/.../session/SessionEngineTest.kt` | JVM unit tests of the session rules |
 | `android/app/src/test/kotlin/.../session/SessionTest.kt` | JVM unit tests of active-time math |
 | `android/app/src/test/kotlin/.../session/Fakes.kt` | fakes for the tests: time, host, filter, stores |
+| `android/app/src/test/kotlin/.../core/settings/SettingsCodecTest.kt` | JVM unit tests of the settings limits and the map format |
 | `android/app/src/main/AndroidManifest.xml` | activities, the accessibility service, package visibility queries |
 | `android/app/src/main/res/xml/accessibility_service_config.xml` | accessibility service config (window changes only) |
 | `android/app/src/main/res/values/strings.xml` | service label and description (Russian, user-facing) |
@@ -126,16 +129,22 @@ lib/
 │  └─ widgets/async_list.dart      Future-backed list with spinner, error, empty text, refresh
 └─ features/
    ├─ home/                        home screen
-   │  ├─ home_page.dart            status, buttons, setup steps, version
-   │  ├─ home_api.dart             channel methods: status, settings screens, openApp
+   │  ├─ home_page.dart            status, master switch, today, buttons, setup steps, version
+   │  ├─ home_api.dart             channel methods: status, master switch, system screens, openApp
    │  ├─ service_status.dart       status model
-   │  └─ widgets/                  status_card.dart, setup_steps.dart
+   │  └─ widgets/                  status_card.dart, today_card.dart (today's sessions), setup_steps.dart
    ├─ journal/                     journal screen
    │  ├─ journal_page.dart         tabs: sessions, events
    │  ├─ journal_api.dart          channel methods: getSessions, getEvents
    │  ├─ journal_labels.dart       outcome and event labels (Russian)
    │  ├─ models/                   session.dart, journal_event.dart
    │  └─ widgets/                  session_tile.dart, event_tile.dart, reloadable_list.dart
+   ├─ settings/                    settings screen and app picker
+   │  ├─ settings_page.dart        spec section 5: minutes, Skip, thresholds, battery
+   │  ├─ apps_page.dart            tracked apps among installed ones, with search
+   │  ├─ settings_api.dart         channel methods: getSettings, setSettings, listLaunchableApps, openBatterySettings
+   │  ├─ models/purpose_settings.dart  settings and TrackedApp models, limits, minute-list parsing
+   │  └─ widgets/value_dialog.dart one-value input dialog
    └─ debug_log/                   debug log screen
       ├─ debug_log_page.dart
       └─ debug_log_api.dart
@@ -145,10 +154,11 @@ lib/
 
 ```
 test/
-├─ support/fake_native.dart               answers the channel like Kotlin; sample session
+├─ support/fake_native.dart               answers the channel like Kotlin; sample session and settings
 ├─ core/format/time_format_test.dart      time, date, duration formats
 └─ features/
-   ├─ home/home_page_test.dart            status, version, "open Instagram"
+   ├─ home/home_page_test.dart            status, version, master switch, today, "open Instagram"
+   ├─ settings/settings_page_test.dart    editing settings, battery, app picker
    ├─ journal/journal_page_test.dart      sessions and events tabs
    ├─ journal/session_test.dart           Session.fromMap
    └─ debug_log/debug_log_page_test.dart  opening the debug log

@@ -9,7 +9,10 @@ void main() {
     fakeNative(enabled: true);
     await tester.pumpWidget(PurposeApp(channel: PurposeChannel()));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Журнал отладки'));
+    final button = find.text('Журнал отладки');
+    await tester.ensureVisible(button);
+    await tester.pumpAndSettle();
+    await tester.tap(button);
     await tester.pumpAndSettle();
     expect(find.textContaining('com.instagram.android'), findsOneWidget);
   });

@@ -158,7 +158,7 @@ class FakeSessionStore : SessionStore {
             ignoredCount = it.ignoredCount,
         )
     }
-    override fun list(limit: Int) = emptyList<Map<String, Any?>>()
+    override fun list(limit: Int, since: Long?) = emptyList<Map<String, Any?>>()
 
     val only: Row get() = rows.values.single()
 }

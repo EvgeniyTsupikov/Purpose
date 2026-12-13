@@ -19,7 +19,7 @@ Flutter is UI only (onboarding, journal, settings). The accessibility service, t
 **Kotlin is the only owner of the data; Flutter reaches it only through the `MethodChannel`.**
 
 - Sessions — SQLite (`SQLiteOpenHelper`, no Room), file `purpose.db` in the app directory (`core/db/PurposeDatabase.kt`). The service writes.
-- Settings — native `SharedPreferences`; the service reads them on every event, so changes from Flutter apply at once (stage 3).
+- Settings — native `SharedPreferences` (`core/settings/SettingsStore.kt`); the service reads them on every event, so changes from Flutter apply at once.
 - Flutter never opens the database file and does not use sqflite/drift/shared_preferences for Purpose data.
 
 ## MethodChannel `io.github.evgeniytsupikov.purpose/native`
@@ -32,8 +32,12 @@ Kotlin: `channel/` (one file per method group). Dart: `lib/core/native/purpose_c
 | `setPurposeEnabled` | `{enabled: bool}` | `null`. Master switch (app bar): off — Purpose shows nothing, running sessions pause, open screens close; stored in SharedPreferences | 2 | `SettingsMethods` / `HomeApi` |
 | `openAccessibilitySettings` | — | `null`. Opens the Purpose service's own page (Android 11+ `ACTION_ACCESSIBILITY_DETAILS_SETTINGS`), else the accessibility list with Purpose highlighted | 1 | `AppMethods` / `HomeApi` |
 | `openAppInfo` | — | `null` (App info screen — for "Allow restricted settings") | 1 | `AppMethods` / `HomeApi` |
+| `openBatterySettings` | — | `bool` — battery optimization settings (fallback: App info); `false` — nothing opened | 3 | `AppMethods` / `SettingsApi` |
+| `getSettings` | — | `{enabled, trackedPackages: List<String>, tracked: List<{packageName, appName}>, entryMinutes: List<int>, extensionMinutes: List<int>, skipEnabled: bool, skipMinutes, pauseThresholdMinutes, ignoreRepeatMinutes, ignoresBeforeKick: int}` (spec, section 5) | 3 | `SettingsMethods` / `SettingsApi` |
+| `setSettings` | same keys as `getSettings` without `enabled` / `tracked` | `bool` — `false`: a field missing or out of range (limits — `PurposeSettings.isValid`). `enabled` is ignored (use `setPurposeEnabled`) | 3 | `SettingsMethods` / `SettingsApi` |
+| `listLaunchableApps` | — | `List<{packageName, appName}>` — apps with a home-screen icon except Purpose, sorted by name | 3 | `SettingsMethods` / `SettingsApi` |
 | `openApp` | `{packageName: String, resetSession: bool}` | `bool` — `false` if the app is not installed. `resetSession` forgets its session so the Entry screen appears | 1 | `AppMethods` / `HomeApi` |
-| `getSessions` | `{limit: int}` (default 200) | `List<Map>` — sessions, newest first; fields as in the spec, section 6 (`startedAt`/`endedAt` — epoch ms, `outcome` = null while running) | 2 | `JournalMethods` / `JournalApi` |
+| `getSessions` | `{limit: int}` (default 200), `since: int?` (epoch ms — only sessions started from then; home «Сегодня») | `List<Map>` — sessions, newest first; fields as in the spec, section 6 (`startedAt`/`endedAt` — epoch ms, `outcome` = null while running) | 2 | `JournalMethods` / `JournalApi` |
 | `getEvents` | `{limit: int}` (default 500) | `List<Map>` — feed: `{at, type, appPackage, appName, sessionId, details}`, newest first; types — `journal/EventType.kt` | 2 | `JournalMethods` / `JournalApi` |
 | `getDebugLog` | — | `List<String>` — debug log, newest first | 1 | `DebugMethods` / `DebugLogApi` |
 | `clearDebugLog` | — | `null` | 1 | `DebugMethods` / `DebugLogApi` |

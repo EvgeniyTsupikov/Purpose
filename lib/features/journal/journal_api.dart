@@ -8,13 +8,15 @@ class JournalApi {
 
   final PurposeChannel _channel;
 
-  /// Session journal, newest first.
-  Future<List<Session>> getSessions({int limit = 200}) async => [
-    for (final m in await _channel.callList<Object?>('getSessions', {
-      'limit': limit,
-    }))
-      Session.fromMap(m as Map<Object?, Object?>),
-  ];
+  /// Session journal, newest first. [since] — only sessions started at or after it.
+  Future<List<Session>> getSessions({int limit = 200, DateTime? since}) async =>
+      [
+        for (final m in await _channel.callList<Object?>('getSessions', {
+          'limit': limit,
+          'since': ?since?.millisecondsSinceEpoch,
+        }))
+          Session.fromMap(m as Map<Object?, Object?>),
+      ];
 
   /// Event feed, newest first.
   Future<List<JournalEvent>> getEvents({int limit = 500}) async => [

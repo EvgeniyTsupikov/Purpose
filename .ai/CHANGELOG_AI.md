@@ -2,6 +2,17 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 02:20 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Port of the friend's patch, part B (stage 3). Kotlin: `PurposeSettings.isValid` + limits; `core/settings/SettingsCodec.kt` (map ↔ settings, also for export in part C); `SettingsStore` stores all section-5 settings (falls back to defaults if broken); `core/apps/InstalledApps.kt` (labels, launchable apps; the service uses it for names); channel `getSettings`, `setSettings` (ignores `enabled`), `listLaunchableApps` (SettingsMethods), `openBatterySettings` (AppMethods), `getSessions` with `since`. Flutter: new feature `settings/` (settings page, app picker with search, value dialog, models, API); home — «Сегодня» card (summary + latest 3), «Настройки» button, setup step 3 «Батарея». Differences from the friend's version: at most 4 buttons per minute list (one row on the Entry/Check screens), the master switch is not part of `setSettings`, the controller of the value dialog is owned by the dialog. Version 0.5.0.
+- **Files:** `android/.../core/settings/{PurposeSettings,SettingsCodec,SettingsStore}.kt`, `android/.../core/apps/InstalledApps.kt` (new), `android/.../channel/{SettingsMethods,AppMethods,JournalMethods}.kt`, `android/.../session/{SessionStore,SqliteSessionStore}.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/app/src/test/.../core/settings/SettingsCodecTest.kt` (new), `android/app/src/test/.../session/Fakes.kt`, `lib/features/settings/` (new), `lib/features/home/{home_page,widgets/today_card,widgets/setup_steps}.dart`, `lib/features/journal/journal_api.dart`, `test/features/settings/settings_page_test.dart` (new), `test/features/home/home_page_test.dart`, `test/features/debug_log/debug_log_page_test.dart`, `test/support/fake_native.dart`, `pubspec.yaml`, `CHANGELOG.md`, `CLAUDE.md`, `STRUCTURE.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* the home screen grew, so the debug log button left the 800×600 test viewport — the test now scrolls to it (`ensureVisible`).
+  - *What worked:* analyze clean; Flutter 23/23 (+10); Kotlin 51/51 (+7 codec tests); structure check OK. Not checked on the phone.
+
+---
+
 ## 2026-12-13 01:30 CET
 
 - **AI agent and version:** Claude Code

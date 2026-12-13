@@ -12,7 +12,9 @@ object JournalMethods {
         val db = PurposeDatabase.get(context)
         return mapOf(
             "getSessions" to { call, result ->
-                result.success(SqliteSessionStore(db).list(call.argument<Int>("limit") ?: 200))
+                val limit = call.argument<Int>("limit") ?: 200
+                val since = call.argument<Number>("since")?.toLong()
+                result.success(SqliteSessionStore(db).list(limit, since))
             },
             "getEvents" to { call, result ->
                 result.success(SqliteEventLog(db).list(call.argument<Int>("limit") ?: 500))

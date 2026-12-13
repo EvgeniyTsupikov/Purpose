@@ -77,8 +77,17 @@ class SqliteSessionStore(private val db: PurposeDatabase) : SessionStore {
                 }
             }
 
-    override fun list(limit: Int): List<Map<String, Any?>> =
-        db.readableDatabase.query(TABLE, null, null, null, null, null, "started_at DESC", limit.toString())
+    override fun list(limit: Int, since: Long?): List<Map<String, Any?>> =
+        db.readableDatabase.query(
+            TABLE,
+            null,
+            since?.let { "started_at >= ?" },
+            since?.let { arrayOf(it.toString()) },
+            null,
+            null,
+            "started_at DESC",
+            limit.toString(),
+        )
             .use { c ->
                 buildList {
                     while (c.moveToNext()) {
