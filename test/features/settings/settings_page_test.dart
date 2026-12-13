@@ -5,12 +5,11 @@ import 'package:purpose/core/native/purpose_channel.dart';
 import 'package:purpose/features/settings/settings_page.dart';
 
 import '../../support/fake_native.dart';
+import '../../support/test_app.dart';
 
 void main() {
   Future<void> pumpPage(WidgetTester tester) async {
-    await tester.pumpWidget(
-      MaterialApp(home: SettingsPage(channel: PurposeChannel())),
-    );
+    await tester.pumpWidget(testApp(SettingsPage(channel: PurposeChannel())));
     await tester.pumpAndSettle();
   }
 
@@ -73,6 +72,8 @@ void main() {
     final calls = fakeNative(enabled: true);
     await pumpPage(tester);
     await tester.scrollUntilVisible(find.text('Батарея'), 200);
+    await tester.ensureVisible(find.text('Батарея'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Батарея'));
     await tester.pumpAndSettle();
     expect(calls.map((c) => c.method), contains('openBatterySettings'));
@@ -92,7 +93,9 @@ void main() {
       'com.instagram.android',
       'org.telegram.messenger',
     ]);
-    await tester.pageBack();
+    await tester.tap(
+      find.byType(BackButton),
+    ); // pageBack looks for the English tooltip
     await tester.pumpAndSettle();
     expect(find.text('Instagram, Telegram'), findsOneWidget);
   });

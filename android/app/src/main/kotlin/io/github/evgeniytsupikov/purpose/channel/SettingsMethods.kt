@@ -3,6 +3,7 @@ package io.github.evgeniytsupikov.purpose.channel
 import android.content.Context
 import io.github.evgeniytsupikov.purpose.core.apps.InstalledApps
 import io.github.evgeniytsupikov.purpose.core.debug.DebugLog
+import io.github.evgeniytsupikov.purpose.core.settings.AppLanguage
 import io.github.evgeniytsupikov.purpose.core.settings.SettingsCodec
 import io.github.evgeniytsupikov.purpose.core.settings.SettingsStore
 import io.github.evgeniytsupikov.purpose.service.PurposeAccessibilityService
@@ -39,6 +40,17 @@ object SettingsMethods {
                     PurposeAccessibilityService.instance?.onPurposeEnabledChanged(enabled)
                 }
                 result.success(null)
+            }
+        },
+        "getLanguage" to { _, result -> result.success(SettingsStore(context).language) },
+        "setLanguage" to { call, result ->
+            val code = AppLanguage.parse(call.argument<String>("code"))
+            if (code == null) {
+                result.success(false)
+            } else {
+                SettingsStore(context).language = code
+                DebugLog.add("ui", "language $code")
+                result.success(true)
             }
         },
         "listLaunchableApps" to { _, result ->

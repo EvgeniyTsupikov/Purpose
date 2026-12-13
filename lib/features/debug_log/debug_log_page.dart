@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/native/purpose_channel.dart';
 import 'debug_log_api.dart';
 
@@ -34,7 +35,7 @@ class _DebugLogPageState extends State<DebugLogPage> {
     await Clipboard.setData(ClipboardData(text: _entries.join('\n')));
     if (!mounted) return;
     ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Журнал скопирован')));
+        .showSnackBar(SnackBar(content: Text(context.l10n.debugCopied)));
   }
 
   Future<void> _clear() async {
@@ -46,27 +47,27 @@ class _DebugLogPageState extends State<DebugLogPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Отладка'),
+        title: Text(context.l10n.debugTitle),
         actions: [
           IconButton(
-            tooltip: 'Обновить',
+            tooltip: context.l10n.debugRefresh,
             icon: const Icon(Icons.refresh),
             onPressed: _load,
           ),
           IconButton(
-            tooltip: 'Копировать',
+            tooltip: context.l10n.debugCopy,
             icon: const Icon(Icons.copy),
             onPressed: _entries.isEmpty ? null : _copy,
           ),
           IconButton(
-            tooltip: 'Очистить',
+            tooltip: context.l10n.debugClear,
             icon: const Icon(Icons.delete_outline),
             onPressed: _clear,
           ),
         ],
       ),
       body: _entries.isEmpty
-          ? const Center(child: Text('Пусто. Открой Instagram и вернись.'))
+          ? Center(child: Text(context.l10n.debugEmpty))
           : ListView.builder(
               padding: EdgeInsets.fromLTRB(
                 12,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/native/build_info.dart';
 import '../../core/native/purpose_channel.dart';
 import '../debug_log/debug_log_page.dart';
@@ -76,9 +77,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _openInstagram() async {
     final opened = await _api.openApp(_instagramPackage, resetSession: true);
     if (!opened && mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Instagram не установлен')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.homeInstagramMissing)),
+      );
     }
   }
 
@@ -90,9 +91,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Future<void> _openBattery() async {
     final opened = await _settings.openBatterySettings();
     if (!opened && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Не удалось открыть настройки батареи')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.homeBatteryFailed)));
     }
   }
 
@@ -106,6 +107,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final status = _status;
     final small = Theme.of(context).textTheme.bodySmall;
+    final l10n = context.l10n;
 
     return Scaffold(
       appBar: AppBar(
@@ -113,8 +115,8 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
         actions: [
           Tooltip(
             message: (status?.purposeEnabled ?? true)
-                ? 'Выключить Purpose'
-                : 'Включить Purpose',
+                ? l10n.homeTurnOff
+                : l10n.homeTurnOn,
             child: Switch(
               key: const Key('purposeSwitch'),
               value: status?.purposeEnabled ?? false,
@@ -148,7 +150,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               FilledButton.icon(
                 onPressed: _openInstagram,
                 icon: const Icon(Icons.play_arrow),
-                label: const Text('Открыть Instagram'),
+                label: Text(l10n.homeOpenInstagram),
               ),
               const SizedBox(height: 8),
             ],
@@ -156,34 +158,34 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
               FilledButton.icon(
                 onPressed: _api.openAccessibilitySettings,
                 icon: const Icon(Icons.toggle_on_outlined),
-                label: const Text('Включить Purpose'),
+                label: Text(l10n.homeEnable),
               )
             else
               FilledButton.tonalIcon(
                 onPressed: _api.openAccessibilitySettings,
                 icon: const Icon(Icons.accessibility_new),
-                label: const Text('Настройки службы'),
+                label: Text(l10n.homeServiceSettings),
               ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () =>
                   _push((_) => SettingsPage(channel: widget.channel)),
               icon: const Icon(Icons.settings_outlined),
-              label: const Text('Настройки'),
+              label: Text(l10n.homeSettings),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () =>
                   _push((_) => JournalPage(channel: widget.channel)),
               icon: const Icon(Icons.history),
-              label: const Text('Журнал'),
+              label: Text(l10n.homeJournal),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               onPressed: () =>
                   _push((_) => DebugLogPage(channel: widget.channel)),
               icon: const Icon(Icons.bug_report_outlined),
-              label: const Text('Журнал отладки'),
+              label: Text(l10n.homeDebugLog),
             ),
             const SizedBox(height: 24),
             SetupSteps(
@@ -192,16 +194,15 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 16),
             Text(
-              'Версия ${status?.versionName ?? '…'} '
-              '(сборка ${status?.versionCode ?? '…'}, $buildCommit)',
+              l10n.homeVersion(
+                status?.versionName ?? '…',
+                '${status?.versionCode ?? '…'}',
+                buildCommit,
+              ),
               style: small,
             ),
             const SizedBox(height: 4),
-            Text(
-              'Purpose видит только то, какое приложение открыто. '
-              'Содержимое экранов не читается, данные остаются на телефоне.',
-              style: small,
-            ),
+            Text(l10n.homePrivacy, style: small),
           ],
         ),
       ),

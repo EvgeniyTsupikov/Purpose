@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/l10n/l10n.dart';
+
 /// Asks for one text value; null — cancelled.
 Future<String?> showValueDialog(
   BuildContext context, {
@@ -60,9 +62,9 @@ class _ValueDialogState extends State<_ValueDialog> {
     actions: [
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Отмена'),
+        child: Text(context.l10n.cancel),
       ),
-      TextButton(onPressed: _save, child: const Text('Сохранить')),
+      TextButton(onPressed: _save, child: Text(context.l10n.save)),
     ],
   );
 }

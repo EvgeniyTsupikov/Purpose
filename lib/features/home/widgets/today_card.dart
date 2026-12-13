@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/time_format.dart';
+import '../../../core/l10n/l10n.dart';
 import '../../journal/models/session.dart';
 import '../../journal/widgets/session_tile.dart';
 
@@ -17,40 +18,29 @@ class TodayCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final list = sessions;
+    final l10n = context.l10n;
     final theme = Theme.of(context);
     final active = list?.fold(0, (sum, s) => sum + s.activeSeconds) ?? 0;
     final summary = switch (list) {
       null => '…',
-      [] => 'Сессий пока не было',
-      _ =>
-        '${list.length} ${_sessionsWord(list.length)} · ${formatDuration(active)}',
+      [] => l10n.todayNone,
+      _ => l10n.todaySessions(list.length, formatDuration(l10n, active)),
     };
     return Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           ListTile(
-            title: Text('Сегодня', style: theme.textTheme.titleMedium),
+            title: Text(l10n.todayTitle, style: theme.textTheme.titleMedium),
             subtitle: Text(summary),
             trailing: list == null || list.isEmpty
                 ? null
-                : TextButton(onPressed: onOpenAll, child: const Text('Все')),
+                : TextButton(onPressed: onOpenAll, child: Text(l10n.todayAll)),
           ),
           for (final s in (list ?? const <Session>[]).take(_shown))
             SessionTile(session: s),
         ],
       ),
     );
-  }
-
-  /// Russian plural: 1 сессия, 2 сессии, 5 сессий.
-  static String _sessionsWord(int n) {
-    final mod10 = n % 10;
-    final mod100 = n % 100;
-    if (mod10 == 1 && mod100 != 11) return 'сессия';
-    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-      return 'сессии';
-    }
-    return 'сессий';
   }
 }

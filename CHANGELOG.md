@@ -8,7 +8,15 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-13
+
+### Added
+- Interface languages: Russian, English, Ukrainian, German. The language is asked on the first launch and can be changed in Settings → «Язык». Until it is chosen the app follows the system language (English if it is not supported).
+- Channel methods `getLanguage` / `setLanguage`: Kotlin stores the language, so the native screens will use the same one.
+
 ### Changed
+- All texts of the Flutter screens (home, journal, settings, app picker, export / import, debug log) come from translation files. Dates, durations and plural forms follow the language.
+- Not translated yet: the native Entry and Check screens, details that Kotlin writes into the events, the accessibility service description — part 2 of the localization.
 - CI: the test release also contains the APK with the version in its name (`purpose-dev-0.6.1.apk`); the permanent link `purpose-dev.apk` keeps working.
 
 ## [0.6.1] - 2026-12-13

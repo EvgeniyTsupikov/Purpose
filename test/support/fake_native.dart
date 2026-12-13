@@ -9,14 +9,17 @@ const _channel = MethodChannel(PurposeChannel.channelName);
 /// Returns the list the calls are recorded into.
 /// [running] — whether it is actually started (defaults to [enabled]).
 /// [purposeEnabled] — the master switch; `setPurposeEnabled` changes it.
+/// [language] — the stored interface language; null — first launch.
 List<MethodCall> fakeNative({
   required bool enabled,
   bool? running,
   bool purposeEnabled = true,
+  String? language = 'ru',
 }) {
   final calls = <MethodCall>[];
   var switchOn = purposeEnabled;
   var settings = settingsMap();
+  var chosenLanguage = language;
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(_channel, (call) async {
         calls.add(call);
@@ -40,6 +43,11 @@ List<MethodCall> fakeNative({
             },
           ],
           'getDebugLog' => ['12:00:00.000 [event] com.instagram.android / X'],
+          'getLanguage' => chosenLanguage,
+          'setLanguage' => () {
+            chosenLanguage = (call.arguments as Map)['code'] as String;
+            return true;
+          }(),
           'openApp' => true,
           'openBatterySettings' => true,
           'shareExport' => null,

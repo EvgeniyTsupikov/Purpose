@@ -1,0 +1,272 @@
+{
+  "@@locale": "en",
+  "cancel": "Cancel",
+  "save": "Save",
+  "errorPrefix": "Error: {error}",
+  "@errorPrefix": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "languageTitle": "Language",
+  "languageChooseTitle": "Choose a language",
+  "languageChooseHint": "You can change it later in Settings.",
+  "dateToday": "today",
+  "dateYesterday": "yesterday",
+  "durationSeconds": "{n} s",
+  "@durationSeconds": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "durationMinutes": "{n} min",
+  "@durationMinutes": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "durationHoursMinutes": "{h} h {m} min",
+  "@durationHoursMinutes": {
+    "placeholders": {
+      "h": {
+        "type": "int"
+      },
+      "m": {
+        "type": "String"
+      }
+    }
+  },
+  "minutesValue": "{n} min",
+  "@minutesValue": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "minutesPlus": "+{n} min",
+  "@minutesPlus": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "outcomeRunning": "running",
+  "outcomeDone": "done",
+  "outcomeDistracted": "distracted",
+  "outcomeKicked": "kicked out",
+  "outcomeLeft": "left",
+  "eventServiceOn": "Service on",
+  "eventServiceOff": "Service stopped",
+  "eventPurposeOn": "Purpose turned on",
+  "eventPurposeOff": "Purpose turned off",
+  "eventWhyShown": "Entry screen",
+  "eventWhyBack": "“Back” — to the home screen",
+  "eventSessionStarted": "Started a session",
+  "eventSessionSkipped": "Skipped the Entry screen",
+  "eventSessionTest": "Test (5 seconds)",
+  "eventCheckShown": "Check screen",
+  "eventExtended": "Needed more",
+  "eventCheckIgnored": "Ignored the Check screen",
+  "eventAppLeft": "Left the app",
+  "eventAppReturned": "Came back",
+  "eventSessionEnded": "Session closed",
+  "eventSessionReset": "Session reset",
+  "eventDataImported": "Data imported",
+  "sessionTest": "test 5 s",
+  "sessionPlan": "plan {n} min",
+  "@sessionPlan": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "sessionActual": "actual {duration}",
+  "@sessionActual": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "sessionSkipped": "skipped",
+  "journalTitle": "Journal",
+  "journalTabSessions": "Sessions",
+  "journalTabEvents": "Events",
+  "journalEmptySessions": "No sessions yet. Open Instagram or YouTube and answer on the Entry screen.",
+  "journalEmptyEvents": "No events yet.",
+  "todayTitle": "Today",
+  "todayAll": "All",
+  "todayNone": "No sessions yet",
+  "debugTitle": "Debug",
+  "debugRefresh": "Refresh",
+  "debugCopy": "Copy",
+  "debugClear": "Clear",
+  "debugCopied": "Log copied",
+  "debugEmpty": "Empty. Open Instagram and come back.",
+  "homeTurnOff": "Turn off Purpose",
+  "homeTurnOn": "Turn on Purpose",
+  "homeOpenInstagram": "Open Instagram",
+  "homeEnable": "Enable Purpose",
+  "homeServiceSettings": "Service settings",
+  "homeSettings": "Settings",
+  "homeJournal": "Journal",
+  "homeDebugLog": "Debug log",
+  "homeVersion": "Version {version} (build {build}, {commit})",
+  "@homeVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      },
+      "build": {
+        "type": "String"
+      },
+      "commit": {
+        "type": "String"
+      }
+    }
+  },
+  "homePrivacy": "Purpose only sees which app is open. Screen contents are not read; data stays on the phone.",
+  "homeInstagramMissing": "Instagram is not installed",
+  "homeBatteryFailed": "Could not open battery settings",
+  "statusChecking": "Checking…",
+  "statusStuckTitle": "Service is not running",
+  "statusStuckHint": "It is enabled, but Android has not started it. Tap “Service settings”, then turn Purpose off and on again.",
+  "statusPausedTitle": "Purpose is off",
+  "statusPausedHint": "The Entry screen does not appear. Turn on the switch at the top.",
+  "statusOkTitle": "Purpose is working",
+  "statusOkHint": "Open Instagram or YouTube — the Entry screen will appear.",
+  "statusOffTitle": "Service is off",
+  "statusOffHint": "Tap “Enable Purpose” and turn the switch on.",
+  "setupTitle": "How to enable",
+  "setupStep1": "Tap “Enable Purpose” and turn the switch on. If a general list opened: “Installed apps” → Purpose.",
+  "setupStep2": "If the switch is grey or says “Restricted setting”: open “App info”, tap ⋮ in the top right → “Allow restricted settings”, and repeat step 1.",
+  "setupOpenAppInfo": "Open “App info”",
+  "setupStep3": "So the phone does not stop Purpose: in the battery settings choose “Unrestricted” for Purpose (Samsung: “Battery” → “Unrestricted”).",
+  "setupOpenBattery": "Open battery settings",
+  "settingsTitle": "Settings",
+  "settingsNotSaved": "Not saved: values out of range",
+  "settingsMinutesHint": "Comma-separated, up to {count} values, each from 1 to {max}",
+  "@settingsMinutesHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsMinutesInvalid": "Enter 1 to {count} numbers from 1 to {max}, separated by commas",
+  "@settingsMinutesInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsNumberHint": "From 1 to {max}",
+  "@settingsNumberHint": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsNumberInvalid": "Enter a number from 1 to {max}",
+  "@settingsNumberInvalid": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsApps": "Tracked apps",
+  "settingsAppsNone": "None — Purpose shows nothing",
+  "settingsEntryTime": "Time on the Entry screen",
+  "settingsEntryTimeDialog": "Minutes on the Entry screen",
+  "settingsExtension": "“Need more” on the Check screen",
+  "settingsExtensionDialog": "Extension minutes",
+  "settingsSkip": "“Skip” button",
+  "settingsSkipSub": "Enter without a task",
+  "settingsSkipTime": "Time after “Skip”",
+  "settingsSkipTimeDialog": "Minutes after “Skip”",
+  "settingsPause": "Pause threshold",
+  "settingsPauseSub": "{n} min — back sooner: the session continues, later: the Entry screen asks again",
+  "@settingsPauseSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsPauseDialog": "Pause threshold, minutes",
+  "settingsRepeat": "Repeat of the Check screen after “Back”",
+  "settingsRepeatSub": "after {n} min",
+  "@settingsRepeatSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsRepeatDialog": "Repeat after, minutes",
+  "settingsKick": "Ignores before leaving",
+  "settingsKickSub": "{n} in a row — to the home screen",
+  "@settingsKickSub": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsKickDialog": "How many ignores in a row",
+  "settingsBattery": "Battery",
+  "settingsBatterySub": "Remove restrictions for Purpose, otherwise the phone may stop the service",
+  "appsTitle": "Apps",
+  "appsSearch": "Search",
+  "appsNotFound": "Nothing found",
+  "appsSaveFailed": "Could not save",
+  "dataTitle": "Data",
+  "dataFailed": "It did not work",
+  "dataShare": "Share the journal",
+  "dataShareSub": "JSON — to a messenger, mail, notes",
+  "dataSave": "Save to a file",
+  "dataSaved": "File saved",
+  "dataImport": "Import from a file",
+  "dataImportSub": "Sessions already here are skipped. Settings from the file replace the current ones (except the Purpose switch).",
+  "dataImportResult": "Added {imported}, already had {skipped}",
+  "@dataImportResult": {
+    "placeholders": {
+      "imported": {
+        "type": "int"
+      },
+      "skipped": {
+        "type": "int"
+      }
+    }
+  },
+  "dataSettingsReplaced": ". Settings replaced",
+  "todaySessions": "{count, plural, one{{count} session} other{{count} sessions}} · {duration}",
+  "@todaySessions": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "duration": {
+        "type": "String"
+      }
+    }
+  }
+}

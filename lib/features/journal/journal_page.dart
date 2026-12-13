@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n.dart';
 import '../../core/native/purpose_channel.dart';
 import 'journal_api.dart';
 import 'models/journal_event.dart';
@@ -21,11 +22,11 @@ class JournalPage extends StatelessWidget {
       length: 2,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Журнал'),
-          bottom: const TabBar(
+          title: Text(context.l10n.journalTitle),
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Сессии'),
-              Tab(text: 'События'),
+              Tab(text: context.l10n.journalTabSessions),
+              Tab(text: context.l10n.journalTabEvents),
             ],
           ),
         ),
@@ -33,12 +34,12 @@ class JournalPage extends StatelessWidget {
           children: [
             ReloadableList<Session>(
               load: api.getSessions,
-              emptyText: 'Сессий пока нет. Открой Instagram или YouTube и ответь на экране «Вход».',
+              emptyText: context.l10n.journalEmptySessions,
               itemBuilder: (_, s) => SessionTile(session: s),
             ),
             ReloadableList<JournalEvent>(
               load: api.getEvents,
-              emptyText: 'Событий пока нет.',
+              emptyText: context.l10n.journalEmptyEvents,
               itemBuilder: (_, e) => EventTile(event: e),
             ),
           ],

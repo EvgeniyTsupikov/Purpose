@@ -16,6 +16,11 @@ class SettingsStore(context: Context) {
         get() = prefs.getBoolean(KEY_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_ENABLED, value).apply()
 
+    /** Interface language chosen by the user; null — not chosen yet (first launch). */
+    var language: String?
+        get() = AppLanguage.parse(prefs.getString(KEY_LANGUAGE, null))
+        set(value) = prefs.edit().putString(KEY_LANGUAGE, AppLanguage.parse(value)).apply()
+
     fun current(): PurposeSettings {
         val d = PurposeSettings.DEFAULT
         val loaded = PurposeSettings(
@@ -63,5 +68,6 @@ class SettingsStore(context: Context) {
         const val KEY_PAUSE = "pause_threshold_minutes"
         const val KEY_IGNORE_REPEAT = "ignore_repeat_minutes"
         const val KEY_KICK = "ignores_before_kick"
+        const val KEY_LANGUAGE = "language"
     }
 }
