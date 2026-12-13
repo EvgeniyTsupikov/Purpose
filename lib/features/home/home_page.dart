@@ -127,7 +127,14 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       body: RefreshIndicator(
         onRefresh: _refresh,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          // Explicit padding replaces the automatic safe-area one: add the
+          // system navigation bar, or the last lines hide under it.
+          padding: EdgeInsets.fromLTRB(
+            16,
+            16,
+            16,
+            16 + MediaQuery.paddingOf(context).bottom,
+          ),
           children: [
             StatusCard(status: status, error: _error),
             const SizedBox(height: 8),
