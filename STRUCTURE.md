@@ -65,6 +65,7 @@ purpose/
 ├─ session/                        session rules (pure Kotlin, unit-tested)
 │  ├─ SessionEngine.kt             decisions: Entry/Check screens, timer, pause, ignoring
 │  ├─ Session.kt                   one open session, active-time math
+│  ├─ OpenSession.kt               a session row left open by a previous service run (for restore)
 │  ├─ Outcome.kt                   done / distracted / kicked / left
 │  ├─ SessionHost.kt               interface: what the engine needs from Android
 │  ├─ SessionRecorder.kt           writes session changes to the store and the event feed

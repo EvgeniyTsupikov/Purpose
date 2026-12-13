@@ -2,6 +2,17 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 01:30 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Port of the friend's patch, part A (owner chose order A → B → C; the patch was made by Grok 4.7 on the old tree 697363d and cannot be merged as is). Stage 2 closed: (1) restore after a service restart — `SessionStore.closeOrphans` replaced by `openSessions()` → `SessionEngine.restore()`; gap in wall time from the last save, ≤ N → paused session continues, > N / clock back / test session → `left` at the last save; the `service_on` event says how many continued/closed. Simplified against the friend's version: no boot counter or saved `elapsedRealtime` and no schema change — wall time works across reboots. (2) YouTube in `PurposeSettings.DEFAULT`. Home/journal hints mention YouTube. Version 0.4.0.
+- **Files:** `android/.../session/OpenSession.kt` (new), `SessionStore.kt`, `SqliteSessionStore.kt`, `Session.kt`, `SessionRecorder.kt`, `SessionEngine.kt`, `android/.../service/PurposeAccessibilityService.kt`, `android/.../core/settings/PurposeSettings.kt`, `android/app/src/test/.../session/{Fakes,SessionEngineTest}.kt`, `lib/features/home/widgets/status_card.dart`, `lib/features/journal/journal_page.dart`, `pubspec.yaml`, `CHANGELOG.md`, `STRUCTURE.md`, `.ai/ARCHITECTURE.md`, `.ai/ROADMAP.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* progress is saved only on pause, so active time since the last pause is lost if the process dies while the tracked app is on screen; accepted (documented in ARCHITECTURE).
+  - *What worked:* Kotlin 44/44 (+6 restore tests); analyze, Flutter tests, structure check — see the PR. Not checked on the phone.
+
+---
+
 ## 2026-12-13 00:55 CET
 
 - **AI agent and version:** Claude Code

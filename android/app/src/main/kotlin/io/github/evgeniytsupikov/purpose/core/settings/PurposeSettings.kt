@@ -8,7 +8,7 @@ package io.github.evgeniytsupikov.purpose.core.settings
  */
 data class PurposeSettings(
     val enabled: Boolean = true,
-    val trackedPackages: Set<String> = setOf(INSTAGRAM),
+    val trackedPackages: Set<String> = setOf(INSTAGRAM, YOUTUBE),
     val entryMinutes: List<Int> = listOf(5, 15, 30),
     val extensionMinutes: List<Int> = listOf(1, 5),
     val skipEnabled: Boolean = true,

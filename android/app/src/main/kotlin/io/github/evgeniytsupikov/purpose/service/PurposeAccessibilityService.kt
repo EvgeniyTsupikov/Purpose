@@ -43,15 +43,9 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
         val db = PurposeDatabase.get(this)
         val sessions = SqliteSessionStore(db)
         val events = SqliteEventLog(db)
-        val orphans = sessions.closeOrphans()
-        events.add(
-            EventType.SERVICE_ON,
-            System.currentTimeMillis(),
-            details = if (orphans > 0) "незакрытых сессий: $orphans" else null,
-        )
         checkOverlay = CheckOverlay(this)
         val settings = SettingsStore(this)
-        engine = SessionEngine(
+        val engine = SessionEngine(
             host = this,
             filter = AndroidWindowFilter(this, EntryActivity::class.java.name),
             recorder = SessionRecorder(sessions, events),
@@ -59,6 +53,13 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
             clock = SystemClockSource,
             timer = HandlerTimer(),
         )
+        val (continued, closed) = engine.restore(sessions.openSessions())
+        events.add(
+            EventType.SERVICE_ON,
+            System.currentTimeMillis(),
+            details = restoreDetails(continued, closed),
+        )
+        this.engine = engine
         screenState.register(this)
         isRunning = true
         instance = this
@@ -102,6 +103,12 @@ class PurposeAccessibilityService : AccessibilityService(), SessionHost {
     fun resetSession(packageName: String) {
         engine?.resetSession(packageName)
     }
+
+    /** User-facing journal text, hence Russian. */
+    private fun restoreDetails(continued: Int, closed: Int): String? = listOfNotNull(
+        if (continued > 0) "продолжено сессий: $continued" else null,
+        if (closed > 0) "закрыто сессий: $closed" else null,
+    ).joinToString(", ").ifEmpty { null }
 
     // --- SessionHost ---
 

@@ -33,7 +33,7 @@ class JournalPage extends StatelessWidget {
           children: [
             ReloadableList<Session>(
               load: api.getSessions,
-              emptyText: 'Сессий пока нет. Открой Instagram и ответь на экране «Вход».',
+              emptyText: 'Сессий пока нет. Открой Instagram или YouTube и ответь на экране «Вход».',
               itemBuilder: (_, s) => SessionTile(session: s),
             ),
             ReloadableList<JournalEvent>(

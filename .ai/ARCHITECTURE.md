@@ -30,9 +30,9 @@ The Flutter UI is needed only for onboarding, the journal and settings. The serv
 | Sessions | SQLite via `SQLiteOpenHelper` (no Room), file `purpose.db`, table `sessions` | One table, no kapt/ksp; the service writes directly |
 | Settings | native `SharedPreferences` (stage 3) | The service reads them on every event — changes apply at once |
 | Event feed | same database, table `events` (last 5000) | A readable timeline for the user: entry, «Зачем?», leaving, returning, outcome |
-| Active session | `SharedPreferences` snapshot — stage 2 | Restore after a service restart |
+| Active session | the same `sessions` row (`outcome` NULL) with `active_seconds` and `ended_at` = last save | Restore after a service restart |
 
-For now, sessions left open after a service restart are closed as `left` (`SessionStore.closeOrphans`) with the last known time: on every pause the engine saves `active_seconds` and `ended_at`. Database writes happen on the main thread (short operations).
+**Restore after a service restart** (process killed, app updated, phone rebooted — no `onDestroy`): on every pause the engine saves `active_seconds` and `ended_at` (= last seen, wall time). On start the service passes the open rows (`SessionStore.openSessions`) to `SessionEngine.restore`: the gap is measured in **wall time** from the last save (monotonic time does not survive a reboot). Gap ≤ N — the session continues paused (the next opening of the app resumes it, no Entry screen; the Check screen is due at planned + extensions minutes of active time); gap > N, a negative gap (clock moved back) or a test session — closed as `left` at the last save. Active time since the last pause is lost if the process dies while the app is on screen (rare: the user is usually in another app when an update or kill happens). A graceful stop (`onDestroy`, the service switched off) still closes all sessions. Idea and first implementation — the friend's patch of 2026-12-06 (boot counter + elapsedRealtime); reworked onto wall time and the current engine. Database writes happen on the main thread (short operations).
 
 Why not a shared database file: Flutter (sqflite/drift) and the service would write one file through different connections — races and locks. Through the channel the data has a single writer.
 

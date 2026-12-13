@@ -13,16 +13,16 @@ Status: `[x]` done, `[~]` in progress / waiting for a phone check, `[ ]` not sta
 - [x] CI: analysis, tests, APK in artifacts and the `dev` pre-release.
 - [x] Checked by the owner on the S23 Ultra (input on the Entry screen works, build 19).
 
-## Stage 2 — timer, pause, Check screen, ignoring `[~]`
+## Stage 2 — timer, pause, Check screen, ignoring `[x]`
 
 - [x] Active-time timer, scheduling the Check screen.
 - [x] Check screen («Still on task?»): Done / Distracted / Need more (+1 / +5).
 - [x] Ignoring: repeat after M, after K — `kicked`.
 - [x] Test button («Тест (5 секунд)») on the Entry screen.
 - [x] Screen off = leaving the app (2026-12-05).
-- [x] SQLite: session journal (spec, section 6) and event feed; sessions left open after a restart — `left`.
-- [ ] Restore the active session after a service restart (instead of closing it).
-- [ ] YouTube in the default list.
+- [x] SQLite: session journal (spec, section 6) and event feed; sessions left open after a restart — restored or `left`.
+- [x] Restore the active session after a service restart within N (0.4.0, from the friend's patch).
+- [x] YouTube in the default list (0.4.0).
 
 ## Refactoring (2026-12-04, owner's request)
 

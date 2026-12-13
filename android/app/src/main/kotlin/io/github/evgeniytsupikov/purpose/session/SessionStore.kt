@@ -23,11 +23,10 @@ interface SessionStore {
     fun setIgnoredCount(id: String, count: Int)
 
     /**
-     * Sessions without an outcome left over from a previous service/process run:
-     * the engine no longer knows them, so they are closed as `left` with the last known time.
-     * Returns how many were closed.
+     * Sessions without an outcome left over from a previous service/process run,
+     * oldest first. [SessionEngine.restore] continues or closes them.
      */
-    fun closeOrphans(): Int
+    fun openSessions(): List<OpenSession>
 
     /** Newest first, as maps in the spec's camelCase format (for Flutter and export). */
     fun list(limit: Int): List<Map<String, Any?>>

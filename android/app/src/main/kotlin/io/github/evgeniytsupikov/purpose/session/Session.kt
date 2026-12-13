@@ -41,6 +41,17 @@ class Session(
         leftAtWall = wallNow
     }
 
+    /**
+     * Rebuild a session saved before the service restarted: [activeMs] already counted,
+     * paused since [leftAt] (monotonic) / [leftAtWall] (wall).
+     */
+    fun restorePaused(activeMs: Long, leftAt: Long, leftAtWall: Long) {
+        this.activeMs = activeMs
+        resumedAt = null
+        this.leftAt = leftAt
+        this.leftAtWall = leftAtWall
+    }
+
     /** Returns how long the app was away, ms. */
     fun resume(now: Long): Long {
         val away = now - (leftAt ?: now)
