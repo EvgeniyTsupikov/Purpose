@@ -8,6 +8,11 @@ The version number matches `version` in `pubspec.yaml` (without `+build`); the g
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-13
+
+### Fixed
+- The bottom of the home screen and of the debug log no longer hides under the navigation buttons: the list scrolls far enough to show the last line.
+
 ## [0.6.0] - 2026-12-13
 
 ### Added

@@ -2,6 +2,17 @@
 
 Entries are chronological, newest first. (Entries before 2026-12-04 04:56 were written in Russian and translated during the refactoring; file paths in them are the old ones.)
 
+## 2026-12-13 04:05 CET
+
+- **AI agent and version:** Claude Code
+- **Change:** Owner's screenshot (build 37): the last lines of the home screen were under the navigation bar and could not be scrolled up. Cause: `ListView` with an explicit `padding` does not add the safe-area inset (edge-to-edge since Android 15). Home and debug log lists now add `MediaQuery.paddingOf(context).bottom`. Test with a fake 150 px bottom inset: fails without the fix (584 > 550), passes with it. The owner also missed «Сегодня» / «Настройки» — build 37 is 0.4.0 (part A); they are in 0.6.0 (`dev`). Version 0.6.1.
+- **Files:** `lib/features/home/home_page.dart`, `lib/features/debug_log/debug_log_page.dart`, `test/features/home/home_page_test.dart`, `pubspec.yaml`, `CHANGELOG.md`, `STRUCTURE.md`, `.ai/CHANGELOG_AI.md`
+- **Problems, attempts and solutions:**
+  - *Problems:* `FakeViewPadding` is in physical pixels — the first version of the test compared with logical ones.
+  - *What worked:* analyze clean; Flutter 28/28; Kotlin unchanged. Not checked on the phone.
+
+---
+
 ## 2026-12-13 03:20 CET
 
 - **AI agent and version:** Claude Code

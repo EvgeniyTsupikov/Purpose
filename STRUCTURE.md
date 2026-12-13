@@ -168,7 +168,7 @@ test/
 ├─ support/fake_native.dart               answers the channel like Kotlin; sample session and settings
 ├─ core/format/time_format_test.dart      time, date, duration formats
 └─ features/
-   ├─ home/home_page_test.dart            status, version, master switch, today, "open Instagram"
+   ├─ home/home_page_test.dart            status, version, master switch, today, "open Instagram", bottom inset
    ├─ settings/settings_page_test.dart    editing settings, battery, app picker
    ├─ export/data_section_test.dart       share, save, import, refused file
    ├─ journal/journal_page_test.dart      sessions and events tabs

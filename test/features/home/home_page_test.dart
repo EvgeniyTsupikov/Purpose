@@ -97,4 +97,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Отслеживаемые приложения'), findsOneWidget);
   });
+
+  testWidgets('the last line stays above the navigation bar', (tester) async {
+    // Physical pixels, like the real view.
+    tester.view.padding = const FakeViewPadding(bottom: 150);
+    addTearDown(tester.view.resetPadding);
+    fakeNative(enabled: true);
+    await pumpApp(tester);
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final last = find.textContaining('данные остаются на телефоне');
+    final ratio = tester.view.devicePixelRatio;
+    final visibleBottom = (tester.view.physicalSize.height - 150) / ratio;
+    expect(tester.getBottomLeft(last).dy, lessThanOrEqualTo(visibleBottom));
+  });
 }

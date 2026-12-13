@@ -68,7 +68,12 @@ class _DebugLogPageState extends State<DebugLogPage> {
       body: _entries.isEmpty
           ? const Center(child: Text('Пусто. Открой Instagram и вернись.'))
           : ListView.builder(
-              padding: const EdgeInsets.all(12),
+              padding: EdgeInsets.fromLTRB(
+                12,
+                12,
+                12,
+                12 + MediaQuery.paddingOf(context).bottom,
+              ),
               itemCount: _entries.length,
               itemBuilder: (_, i) => Padding(
                 padding: const EdgeInsets.symmetric(vertical: 2),
